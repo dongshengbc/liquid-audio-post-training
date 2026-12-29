@@ -10,6 +10,8 @@ Run the [offline probe](phase1.py) from this repository on macOS with the cookbo
 ../cookbook/examples/voice-assistant/.venv/bin/python -u phase1.py
 ```
 
+The default `--device auto` uses Apple’s Metal GPU (MPS) when available and CPU otherwise. Use `--device mps` to require GPU inference or `--device cpu` for a CPU comparison. Speech preprocessing stays on CPU.
+
 Use macOS Samantha to synthesize two commands once each. Check each with an audio-only transcription control. In the mixed turn, supply visible products in order, then the audio. Keep the spoken ordinal out of the text. Decode greedily for up to 16 tokens.
 
 | Spoken command | Laptop 1, Phone 2 | Phone 2, Laptop 1 |

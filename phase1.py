@@ -1,4 +1,5 @@
 """Offline browser grounding probe. No browser or action executor."""
+import argparse
 import json
 import os
 import subprocess
@@ -49,7 +50,7 @@ def encode(proc, audio, page=None):
     return chat
 
 
-def load_cpu_model():
+def load_model(device):
     # Match the recipe configuration, but avoid allocating a second weight copy.
     root = get_model_dir(MODEL, revision=REV)
     cfg = json.loads((root / "config.json").read_text())
@@ -62,12 +63,23 @@ def load_cpu_model():
     with init_empty_weights(include_buffers=False):
         model = LFM2AudioModel(config).bfloat16()
     model.load_state_dict(load_file(root / "model.safetensors"), assign=True)
-    return model.eval()
+    # Empty initialization leaves this non-checkpointed positional cache on meta.
+    encoder = model.conformer
+    if encoder.pos_enc.pe.is_meta:
+        del encoder.pos_enc.pe
+        encoder.set_max_audio_length(encoder.max_audio_length)
+    return model.to(device).eval()
 
 
 @torch.inference_mode()
 def main():
-    device = "cpu"
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--device", choices=("auto", "cpu", "mps"), default="auto")
+    device = parser.parse_args().device
+    if device == "auto":
+        device = "mps" if torch.backends.mps.is_available() else "cpu"
+    if device == "mps" and not torch.backends.mps.is_available():
+        parser.error("MPS is unavailable. Check Metal access or use --device cpu.")
     torch.set_num_threads(4)
     print("Device", device)
     audio = [speech(cmd) for cmd in COMMANDS]
@@ -79,8 +91,8 @@ def main():
     assert torch.equal(pairs[0][0].text, pairs[1][0].text)
     assert not torch.equal(pairs[0][0].audio_in, pairs[1][0].audio_in)
     print("Input checks passed", [tuple(pair[0].audio_in.shape) for pair in pairs])
-    model = load_cpu_model()
-    print("Loaded weights")
+    model = load_model(device)
+    print("Loaded weights on", next(model.parameters()).device)
 
     def predict(chat):
         inputs = {k: v.to(device) for k, v in chat.items()}

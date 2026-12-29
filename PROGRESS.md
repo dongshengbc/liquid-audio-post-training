@@ -18,6 +18,12 @@ The [probe](phase1.py) ran locally against the original model. Both audio-only c
 - Cookbook HEAD `347ed1444ca5f02cf3ed7f0997eeb71cdf7bce3c`. Base `LiquidAI/LFM2.5-Audio-1.5B` revision `95d7e5a0ca706151aa7b7989275a902007a04cbe`.
 - Adapted the cookbook PyTorch smoke test to use the original weights, a custom system instruction, hand-written page descriptions and temporary macOS Samantha speech. Bypassed the [ASR server limitation](../cookbook/examples/voice-assistant/configs/baseline.yaml). Stopped the initial MPS load under memory pressure. CPU BF16 with memory-mapped weights completed successfully. See the [plan](PLAN.md) for reproduction and scoring.
 
+### Phase 1 follow-up — Apple GPU inference
+
+Verified PyTorch 2.11.0 BF16 inference on `mps:0` and CPU with the same cookbook and base revisions above. The probe now prefers MPS when available. It loads memory-mapped weights on CPU and rebuilds the Conformer positional cache left uninitialized by empty-weight construction before moving the model. Treat the earlier table as historical.
+
+Both runs passed input checks, transcribed both controls correctly and scored 0/4 exact actions. In table order, MPS returned `1 Laptop`, `Click the first product.`, `click(ID)` and `Click the second product.`. CPU returned `Click the first product.` for the first case and matched MPS on the other three. Each run synthesized speech separately. The cause of the difference and comparative speed remain unverified.
+
 ### Next step
 
 Use the [Phase 2 plan](PLAN.md) to check that each complete browser example fits the initial **2,048-token context budget**, including speech and the action response.
