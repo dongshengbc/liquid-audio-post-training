@@ -1,0 +1,42 @@
+# Milestone two — On-device browser voice control
+
+Can post-training improve how often LFM2.5-Audio-1.5B selects the right action and target on unfamiliar pages? One local model consumes speech and visible page text. Playwright supplies the page state. No second model interprets commands.
+
+## Phase 1 — Verify local inputs
+
+Run the [offline probe](phase1.py) from this repository on macOS with the cookbook environment and cached base model.
+
+```sh
+../cookbook/examples/voice-assistant/.venv/bin/python -u phase1.py
+```
+
+Use macOS Samantha to synthesize two commands once each. Check each with an audio-only transcription control. In the mixed turn, supply visible products in order, then the audio. Keep the spoken ordinal out of the text. Decode greedily for up to 16 tokens.
+
+| Spoken command | Laptop 1, Phone 2 | Phone 2, Laptop 1 |
+| --- | --- | --- |
+| Click the first product | click(1) | click(2) |
+| Click the second product | click(2) | click(1) |
+
+Proceed to dataset design if the processor preserves both inputs and local generation completes. Score exact responses separately. A fixed target or a model using just one input can get two of four right. Four correct answers would demonstrate this example only. Keep these development cases out of the benchmark.
+
+## Phase 2 — Build a browser dataset
+
+Start with a **2,048-token context budget per example** across preprocessing, training and evaluation. Count the system prompt, chat formatting, page description, audio embedding positions and assistant action together. Measure the encoded length with the model processor and reserve room for the action during inference.
+
+Start with local product lists. Capture visible roles, labels, order and temporary IDs. Randomize IDs independently of position and vary list length. Pair identical speech with reordered pages and identical pages with different speech. Add named targets, ambiguous commands and absent targets with a no-action label. Include another action such as focusing a search field before measuring action selection.
+
+Split by page template before generating variants. Keep recordings and their variants within one split. Reserve unfamiliar templates and speakers for the final test. Check that every reference target is visible and unique, and keep audio outside Git.
+
+## Phase 3 — Establish the browser baseline
+
+Freeze the input format, output grammar, decoding settings and scorer on development data. Save base-model predictions offline. Report joint action and target accuracy, invalid outputs, no-action accuracy and the fraction of paired cases where both predictions are correct. Compare against a fixed-position rule. Keep the final test results sealed until model selection is complete.
+
+## Phase 4 — Post-train and compare
+
+Adapt the LiquidAI recipe to preserve page text and speech in training and compute loss on assistant actions. First overfit a tiny development batch to check the data path. Select checkpoints on validation data. Compare original and trained models on identical held-out inputs at matched precision. Report counts, percentage-point changes and failures by command type. Record revisions, configuration, runtime and cost.
+
+## Phase 5 — Test the local interaction loop
+
+Keep benchmark scoring offline. For a separate interactive trial, use disposable local pages and an allowlist of actions. Reject stale IDs, malformed outputs and unavailable targets. Refresh the page description after each action. Never run model-generated code.
+
+Compare both models on the same tasks. Define success by the final page state within a fixed turn budget. Report completion rate, turns per task and median and p95 time from end of speech to visible response on the same device. Record cold starts separately.
