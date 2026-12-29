@@ -24,9 +24,19 @@ Verified PyTorch 2.11.0 BF16 inference on `mps:0` and CPU with the same cookbook
 
 Both runs passed input checks, transcribed both controls correctly and scored 0/4 exact actions. In table order, MPS returned `1 Laptop`, `Click the first product.`, `click(ID)` and `Click the second product.`. CPU returned `Click the first product.` for the first case and matched MPS on the other three. Each run synthesized speech separately. The cause of the difference and comparative speed remain unverified.
 
-### Next step
+### Phase 1 timing comparison
 
-Use the [Phase 2 plan](PLAN.md) to check that each complete browser example fits the initial **2,048-token context budget**, including speech and the action response.
+On Apple M2, median warm response time was 0.552 s on MPS and 31.951 s on CPU across four short requests. See the [CPU and MPS benchmark](PERFORMANCE.md) for cold starts, individual timings and limitations.
+
+### Phase 1 follow-up complete — Programmatic browser control
+
+Ran `uv run phase1f1.py` with Playwright 1.66.1 and headless Chrome in a fresh offline context. The [script](phase1f1.py) selected the second visible button in both orders. `click(2)` opened Phone details and `click(1)` opened Laptop details. Both refreshed snapshots contained only the expected heading.
+
+Verified both scripted clicks in visible Chrome with `uv run phase1f1.py --demo`. Select **Replay both steps** to repeat or close the window to exit.
+
+All eight rejection checks preserved the HTML. They covered an unknown ID, malformed action, stale snapshot, reordered page, missing or duplicate target, hidden target and disabled target. Only scripted actions ran. The fixture uses explicit IDs and single-column DOM order. How to assign temporary IDs and determine visual order on unfamiliar layouts remains open.
+
+### Next step
 
 Start phase 2 with a small set of local product pages. Verify that visible order and temporary IDs yield unambiguous reference actions before expanding the dataset. Keep the four probe cases out of the benchmark.
 

@@ -21,6 +21,17 @@ Use macOS Samantha to synthesize two commands once each. Check each with an audi
 
 Proceed to dataset design if the processor preserves both inputs and local generation completes. Score exact responses separately. A fixed target or a model using just one input can get two of four right. Four correct answers would demonstrate this example only. Keep these development cases out of the benchmark.
 
+### Phase 1 follow-up — How do we control a browser programmatically?
+
+Run `uv run phase1f1.py` with Google Chrome installed. The [Python Playwright test](phase1f1.py) runs headlessly on a disposable local product page. Use scripted reference actions to test browser control independently of model accuracy. Keep model predictions offline.
+
+1. Open a fresh browser context. Render Laptop and Phone as buttons in a single column so page order matches visual order.
+2. Read the visible buttons in order. Give each a temporary ID and keep a map from ID to Playwright locator. Expose the heading, ordered IDs, roles and labels as text for future model input. Keep locators private to the browser controller.
+3. Parse a scripted action such as `click(2)`. Accept only a known action and an ID from the current snapshot. Reject malformed input, stale snapshots and targets that are missing, ambiguous, hidden or disabled.
+4. Resolve the ID and call `locator.click()`. Verify the selected product by its detail heading, then capture a fresh snapshot for the next command.
+
+**Pass criteria.** With Laptop (1) above Phone (2), clicking the second product opens Phone. Reverse the order while keeping product IDs fixed for this test. The second product should now open Laptop via `click(1)`. A stale or unknown ID must leave the page unchanged. Reuse the verified page representation in Phase 2.
+
 ## Phase 2 — Build a browser dataset
 
 Start with a **2,048-token context budget per example** across preprocessing, training and evaluation. Count the system prompt, chat formatting, page description, audio embedding positions and assistant action together. Measure the encoded length with the model processor and reserve room for the action during inference.
