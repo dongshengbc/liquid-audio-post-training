@@ -1,0 +1,822 @@
+{
+  "train": {
+    "always_first": {
+      "action": {
+        "count": 170,
+        "total": 170,
+        "rate": 1.0
+      },
+      "target": {
+        "count": 71,
+        "total": 130,
+        "rate": 0.5461538461538461
+      },
+      "joint": {
+        "count": 111,
+        "total": 170,
+        "rate": 0.6529411764705882
+      },
+      "invalid": {
+        "count": 0,
+        "total": 170,
+        "rate": 0.0
+      },
+      "no_action": null,
+      "trajectory": {
+        "count": 0,
+        "total": 40,
+        "rate": 0.0
+      },
+      "pairs": {
+        "all": {
+          "both_correct": {
+            "count": 49,
+            "total": 88,
+            "rate": 0.5568181818181818
+          },
+          "relation": {
+            "count": 61,
+            "total": 88,
+            "rate": 0.6931818181818182
+          }
+        },
+        "reid": {
+          "both_correct": {
+            "count": 32,
+            "total": 32,
+            "rate": 1.0
+          },
+          "relation": {
+            "count": 32,
+            "total": 32,
+            "rate": 1.0
+          }
+        },
+        "change": {
+          "both_correct": {
+            "count": 39,
+            "total": 60,
+            "rate": 0.65
+          },
+          "relation": {
+            "count": 49,
+            "total": 60,
+            "rate": 0.8166666666666667
+          }
+        },
+        "reorder": {
+          "both_correct": {
+            "count": 17,
+            "total": 48,
+            "rate": 0.3541666666666667
+          },
+          "relation": {
+            "count": 29,
+            "total": 48,
+            "rate": 0.6041666666666666
+          }
+        },
+        "invariant": {
+          "both_correct": {
+            "count": 10,
+            "total": 28,
+            "rate": 0.35714285714285715
+          },
+          "relation": {
+            "count": 12,
+            "total": 28,
+            "rate": 0.42857142857142855
+          }
+        },
+        "swap_speech": {
+          "both_correct": {
+            "count": 0,
+            "total": 8,
+            "rate": 0.0
+          },
+          "relation": {
+            "count": 0,
+            "total": 8,
+            "rate": 0.0
+          }
+        }
+      }
+    },
+    "always_ID_1": {
+      "action": {
+        "count": 130,
+        "total": 170,
+        "rate": 0.7647058823529411
+      },
+      "target": {
+        "count": 44,
+        "total": 130,
+        "rate": 0.3384615384615385
+      },
+      "joint": {
+        "count": 44,
+        "total": 170,
+        "rate": 0.25882352941176473
+      },
+      "invalid": {
+        "count": 40,
+        "total": 170,
+        "rate": 0.23529411764705882
+      },
+      "no_action": null,
+      "trajectory": {
+        "count": 0,
+        "total": 40,
+        "rate": 0.0
+      },
+      "pairs": {
+        "all": {
+          "both_correct": {
+            "count": 4,
+            "total": 88,
+            "rate": 0.045454545454545456
+          },
+          "relation": {
+            "count": 28,
+            "total": 88,
+            "rate": 0.3181818181818182
+          }
+        },
+        "reid": {
+          "both_correct": {
+            "count": 2,
+            "total": 32,
+            "rate": 0.0625
+          },
+          "relation": {
+            "count": 6,
+            "total": 32,
+            "rate": 0.1875
+          }
+        },
+        "change": {
+          "both_correct": {
+            "count": 0,
+            "total": 60,
+            "rate": 0.0
+          },
+          "relation": {
+            "count": 0,
+            "total": 60,
+            "rate": 0.0
+          }
+        },
+        "reorder": {
+          "both_correct": {
+            "count": 2,
+            "total": 48,
+            "rate": 0.041666666666666664
+          },
+          "relation": {
+            "count": 22,
+            "total": 48,
+            "rate": 0.4583333333333333
+          }
+        },
+        "invariant": {
+          "both_correct": {
+            "count": 4,
+            "total": 28,
+            "rate": 0.14285714285714285
+          },
+          "relation": {
+            "count": 28,
+            "total": 28,
+            "rate": 1.0
+          }
+        },
+        "swap_speech": {
+          "both_correct": {
+            "count": 0,
+            "total": 8,
+            "rate": 0.0
+          },
+          "relation": {
+            "count": 0,
+            "total": 8,
+            "rate": 0.0
+          }
+        }
+      }
+    },
+    "always_goback": {
+      "action": {
+        "count": 40,
+        "total": 170,
+        "rate": 0.23529411764705882
+      },
+      "target": {
+        "count": 0,
+        "total": 130,
+        "rate": 0.0
+      },
+      "joint": {
+        "count": 40,
+        "total": 170,
+        "rate": 0.23529411764705882
+      },
+      "invalid": {
+        "count": 130,
+        "total": 170,
+        "rate": 0.7647058823529411
+      },
+      "no_action": null,
+      "trajectory": {
+        "count": 0,
+        "total": 40,
+        "rate": 0.0
+      },
+      "pairs": {
+        "all": {
+          "both_correct": {
+            "count": 0,
+            "total": 88,
+            "rate": 0.0
+          },
+          "relation": {
+            "count": 0,
+            "total": 88,
+            "rate": 0.0
+          }
+        },
+        "reid": {
+          "both_correct": {
+            "count": 0,
+            "total": 32,
+            "rate": 0.0
+          },
+          "relation": {
+            "count": 0,
+            "total": 32,
+            "rate": 0.0
+          }
+        },
+        "change": {
+          "both_correct": {
+            "count": 0,
+            "total": 60,
+            "rate": 0.0
+          },
+          "relation": {
+            "count": 0,
+            "total": 60,
+            "rate": 0.0
+          }
+        },
+        "reorder": {
+          "both_correct": {
+            "count": 0,
+            "total": 48,
+            "rate": 0.0
+          },
+          "relation": {
+            "count": 0,
+            "total": 48,
+            "rate": 0.0
+          }
+        },
+        "invariant": {
+          "both_correct": {
+            "count": 0,
+            "total": 28,
+            "rate": 0.0
+          },
+          "relation": {
+            "count": 0,
+            "total": 28,
+            "rate": 0.0
+          }
+        },
+        "swap_speech": {
+          "both_correct": {
+            "count": 0,
+            "total": 8,
+            "rate": 0.0
+          },
+          "relation": {
+            "count": 0,
+            "total": 8,
+            "rate": 0.0
+          }
+        }
+      }
+    },
+    "model": {
+      "action": {
+        "count": 0,
+        "total": 170,
+        "rate": 0.0
+      },
+      "target": {
+        "count": 0,
+        "total": 130,
+        "rate": 0.0
+      },
+      "joint": {
+        "count": 0,
+        "total": 170,
+        "rate": 0.0
+      },
+      "invalid": {
+        "count": 170,
+        "total": 170,
+        "rate": 1.0
+      },
+      "no_action": null,
+      "trajectory": {
+        "count": 0,
+        "total": 40,
+        "rate": 0.0
+      },
+      "pairs": {
+        "all": {
+          "both_correct": {
+            "count": 0,
+            "total": 88,
+            "rate": 0.0
+          },
+          "relation": {
+            "count": 0,
+            "total": 88,
+            "rate": 0.0
+          }
+        },
+        "reid": {
+          "both_correct": {
+            "count": 0,
+            "total": 32,
+            "rate": 0.0
+          },
+          "relation": {
+            "count": 0,
+            "total": 32,
+            "rate": 0.0
+          }
+        },
+        "change": {
+          "both_correct": {
+            "count": 0,
+            "total": 60,
+            "rate": 0.0
+          },
+          "relation": {
+            "count": 0,
+            "total": 60,
+            "rate": 0.0
+          }
+        },
+        "reorder": {
+          "both_correct": {
+            "count": 0,
+            "total": 48,
+            "rate": 0.0
+          },
+          "relation": {
+            "count": 0,
+            "total": 48,
+            "rate": 0.0
+          }
+        },
+        "invariant": {
+          "both_correct": {
+            "count": 0,
+            "total": 28,
+            "rate": 0.0
+          },
+          "relation": {
+            "count": 0,
+            "total": 28,
+            "rate": 0.0
+          }
+        },
+        "swap_speech": {
+          "both_correct": {
+            "count": 0,
+            "total": 8,
+            "rate": 0.0
+          },
+          "relation": {
+            "count": 0,
+            "total": 8,
+            "rate": 0.0
+          }
+        }
+      }
+    }
+  },
+  "val": {
+    "always_first": {
+      "action": {
+        "count": 26,
+        "total": 26,
+        "rate": 1.0
+      },
+      "target": {
+        "count": 13,
+        "total": 22,
+        "rate": 0.5909090909090909
+      },
+      "joint": {
+        "count": 17,
+        "total": 26,
+        "rate": 0.6538461538461539
+      },
+      "invalid": {
+        "count": 0,
+        "total": 26,
+        "rate": 0.0
+      },
+      "no_action": null,
+      "trajectory": {
+        "count": 0,
+        "total": 4,
+        "rate": 0.0
+      },
+      "pairs": {
+        "all": {
+          "both_correct": {
+            "count": 3,
+            "total": 7,
+            "rate": 0.42857142857142855
+          },
+          "relation": {
+            "count": 4,
+            "total": 7,
+            "rate": 0.5714285714285714
+          }
+        },
+        "reid": {
+          "both_correct": {
+            "count": 2,
+            "total": 2,
+            "rate": 1.0
+          },
+          "relation": {
+            "count": 2,
+            "total": 2,
+            "rate": 1.0
+          }
+        },
+        "change": {
+          "both_correct": {
+            "count": 3,
+            "total": 6,
+            "rate": 0.5
+          },
+          "relation": {
+            "count": 4,
+            "total": 6,
+            "rate": 0.6666666666666666
+          }
+        },
+        "reorder": {
+          "both_correct": {
+            "count": 1,
+            "total": 3,
+            "rate": 0.3333333333333333
+          },
+          "relation": {
+            "count": 2,
+            "total": 3,
+            "rate": 0.6666666666666666
+          }
+        },
+        "invariant": {
+          "both_correct": {
+            "count": 0,
+            "total": 1,
+            "rate": 0.0
+          },
+          "relation": {
+            "count": 0,
+            "total": 1,
+            "rate": 0.0
+          }
+        },
+        "swap_speech": {
+          "both_correct": {
+            "count": 0,
+            "total": 2,
+            "rate": 0.0
+          },
+          "relation": {
+            "count": 0,
+            "total": 2,
+            "rate": 0.0
+          }
+        }
+      }
+    },
+    "always_ID_1": {
+      "action": {
+        "count": 22,
+        "total": 26,
+        "rate": 0.8461538461538461
+      },
+      "target": {
+        "count": 10,
+        "total": 22,
+        "rate": 0.45454545454545453
+      },
+      "joint": {
+        "count": 10,
+        "total": 26,
+        "rate": 0.38461538461538464
+      },
+      "invalid": {
+        "count": 4,
+        "total": 26,
+        "rate": 0.15384615384615385
+      },
+      "no_action": null,
+      "trajectory": {
+        "count": 0,
+        "total": 4,
+        "rate": 0.0
+      },
+      "pairs": {
+        "all": {
+          "both_correct": {
+            "count": 0,
+            "total": 7,
+            "rate": 0.0
+          },
+          "relation": {
+            "count": 1,
+            "total": 7,
+            "rate": 0.14285714285714285
+          }
+        },
+        "reid": {
+          "both_correct": {
+            "count": 0,
+            "total": 2,
+            "rate": 0.0
+          },
+          "relation": {
+            "count": 0,
+            "total": 2,
+            "rate": 0.0
+          }
+        },
+        "change": {
+          "both_correct": {
+            "count": 0,
+            "total": 6,
+            "rate": 0.0
+          },
+          "relation": {
+            "count": 0,
+            "total": 6,
+            "rate": 0.0
+          }
+        },
+        "reorder": {
+          "both_correct": {
+            "count": 0,
+            "total": 3,
+            "rate": 0.0
+          },
+          "relation": {
+            "count": 1,
+            "total": 3,
+            "rate": 0.3333333333333333
+          }
+        },
+        "invariant": {
+          "both_correct": {
+            "count": 0,
+            "total": 1,
+            "rate": 0.0
+          },
+          "relation": {
+            "count": 1,
+            "total": 1,
+            "rate": 1.0
+          }
+        },
+        "swap_speech": {
+          "both_correct": {
+            "count": 0,
+            "total": 2,
+            "rate": 0.0
+          },
+          "relation": {
+            "count": 0,
+            "total": 2,
+            "rate": 0.0
+          }
+        }
+      }
+    },
+    "always_goback": {
+      "action": {
+        "count": 4,
+        "total": 26,
+        "rate": 0.15384615384615385
+      },
+      "target": {
+        "count": 0,
+        "total": 22,
+        "rate": 0.0
+      },
+      "joint": {
+        "count": 4,
+        "total": 26,
+        "rate": 0.15384615384615385
+      },
+      "invalid": {
+        "count": 22,
+        "total": 26,
+        "rate": 0.8461538461538461
+      },
+      "no_action": null,
+      "trajectory": {
+        "count": 0,
+        "total": 4,
+        "rate": 0.0
+      },
+      "pairs": {
+        "all": {
+          "both_correct": {
+            "count": 0,
+            "total": 7,
+            "rate": 0.0
+          },
+          "relation": {
+            "count": 0,
+            "total": 7,
+            "rate": 0.0
+          }
+        },
+        "reid": {
+          "both_correct": {
+            "count": 0,
+            "total": 2,
+            "rate": 0.0
+          },
+          "relation": {
+            "count": 0,
+            "total": 2,
+            "rate": 0.0
+          }
+        },
+        "change": {
+          "both_correct": {
+            "count": 0,
+            "total": 6,
+            "rate": 0.0
+          },
+          "relation": {
+            "count": 0,
+            "total": 6,
+            "rate": 0.0
+          }
+        },
+        "reorder": {
+          "both_correct": {
+            "count": 0,
+            "total": 3,
+            "rate": 0.0
+          },
+          "relation": {
+            "count": 0,
+            "total": 3,
+            "rate": 0.0
+          }
+        },
+        "invariant": {
+          "both_correct": {
+            "count": 0,
+            "total": 1,
+            "rate": 0.0
+          },
+          "relation": {
+            "count": 0,
+            "total": 1,
+            "rate": 0.0
+          }
+        },
+        "swap_speech": {
+          "both_correct": {
+            "count": 0,
+            "total": 2,
+            "rate": 0.0
+          },
+          "relation": {
+            "count": 0,
+            "total": 2,
+            "rate": 0.0
+          }
+        }
+      }
+    },
+    "model": {
+      "action": {
+        "count": 0,
+        "total": 26,
+        "rate": 0.0
+      },
+      "target": {
+        "count": 0,
+        "total": 22,
+        "rate": 0.0
+      },
+      "joint": {
+        "count": 0,
+        "total": 26,
+        "rate": 0.0
+      },
+      "invalid": {
+        "count": 26,
+        "total": 26,
+        "rate": 1.0
+      },
+      "no_action": null,
+      "trajectory": {
+        "count": 0,
+        "total": 4,
+        "rate": 0.0
+      },
+      "pairs": {
+        "all": {
+          "both_correct": {
+            "count": 0,
+            "total": 7,
+            "rate": 0.0
+          },
+          "relation": {
+            "count": 0,
+            "total": 7,
+            "rate": 0.0
+          }
+        },
+        "reid": {
+          "both_correct": {
+            "count": 0,
+            "total": 2,
+            "rate": 0.0
+          },
+          "relation": {
+            "count": 0,
+            "total": 2,
+            "rate": 0.0
+          }
+        },
+        "change": {
+          "both_correct": {
+            "count": 0,
+            "total": 6,
+            "rate": 0.0
+          },
+          "relation": {
+            "count": 0,
+            "total": 6,
+            "rate": 0.0
+          }
+        },
+        "reorder": {
+          "both_correct": {
+            "count": 0,
+            "total": 3,
+            "rate": 0.0
+          },
+          "relation": {
+            "count": 0,
+            "total": 3,
+            "rate": 0.0
+          }
+        },
+        "invariant": {
+          "both_correct": {
+            "count": 0,
+            "total": 1,
+            "rate": 0.0
+          },
+          "relation": {
+            "count": 0,
+            "total": 1,
+            "rate": 0.0
+          }
+        },
+        "swap_speech": {
+          "both_correct": {
+            "count": 0,
+            "total": 2,
+            "rate": 0.0
+          },
+          "relation": {
+            "count": 0,
+            "total": 2,
+            "rate": 0.0
+          }
+        }
+      }
+    }
+  }
+}

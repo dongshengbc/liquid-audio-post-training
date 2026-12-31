@@ -215,3 +215,16 @@ baseline and scoring paths. The scorer and baseline share the generator's
 `manifest_example_set.jsonl` path. Confirmed all seven files exist and three
 unit tests pass. Generation was not rerun. Next, run the development baseline
 against the renamed manifest.
+
+### Phase 3 complete — Pipe-delimited pilot baseline
+
+The [report](data/pilot/baseline/baseline_report.json) covers 196 saved
+[predictions](data/pilot/baseline/baseline_result.jsonl). All outputs were
+invalid under the pilot-2 grammar. Joint accuracy was 0/170 on train and
+0/26 on validation. Target selection remains unproven. Test data stayed
+out of scoring.
+
+Cookbook HEAD at review was `347ed1444ca5f02cf3ed7f0997eeb71cdf7bce3c`.
+The local runner uses snapshot text and recorded speech with a browser
+prompt and offline scoring. Next, overfit the six training examples in
+`data/pilot/overfit_example_set.jsonl` to check the Phase 4 training pipeline.
