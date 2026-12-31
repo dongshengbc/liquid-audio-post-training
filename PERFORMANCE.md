@@ -29,6 +29,6 @@ Three responses matched across devices. On the first request, CPU returned “Cl
 ## Method and limits
 
 - Apple M2, 8 GB unified memory, PyTorch 2.11.0, BF16. The base model was LiquidAI/LFM2.5-Audio-1.5B at revision `95d7e5a0ca706151aa7b7989275a902007a04cbe`. Cookbook revision `347ed1444ca5f02cf3ed7f0997eeb71cdf7bce3c`.
-- A one-off timing harness used the [Phase 1 probe](phase1.py) to encode two macOS Samantha recordings with both page orders. CPU ran first, then MPS, using the same encoded tensors. Each device warmed up on the first case once before one timed pass.
+- A one-off timing harness used the [Phase 1 probe](browser_probe.py) to encode two macOS Samantha recordings with both page orders. CPU ran first, then MPS, using the same encoded tensors. Each device warmed up on the first case once before one timed pass.
 - Timing started before input transfer and ended after greedy generation, with MPS synchronized at the measurement boundaries. Generation was capped at 16 tokens. Speech synthesis, preprocessing, text decoding and browser execution were outside the timing window.
 - Four short inputs give a preliminary comparison. Repeat with longer pages near the 2,048-token budget and multiple passes before estimating interactive latency.

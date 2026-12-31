@@ -1,0 +1,137 @@
+{
+  "asr_sanity": {
+    "retained_recordings": 21,
+    "quarantined": 0,
+    "quarantine_rate": 0.0,
+    "audit_sample": "data/pilot/asr_audit_sample.jsonl"
+  },
+  "turns": {
+    "train": 170,
+    "val": 26,
+    "test": 144
+  },
+  "command_types": {
+    "train": {
+      "ordinal_click": 69,
+      "named_click": 61,
+      "goback": 40
+    },
+    "val": {
+      "ordinal_click": 12,
+      "named_click": 10,
+      "goback": 4
+    },
+    "test": {
+      "ordinal_click": 57,
+      "named_click": 51,
+      "goback": 36
+    }
+  },
+  "contrast_edges": {
+    "train": {
+      "trajectory": 120,
+      "reid": 16,
+      "reorder": 24,
+      "swap_speech": 10
+    },
+    "val": {
+      "trajectory": 12,
+      "reid": 4,
+      "reorder": 6,
+      "swap_speech": 4
+    },
+    "test": {
+      "trajectory": 108,
+      "reid": 12,
+      "reorder": 18,
+      "swap_speech": 6
+    }
+  },
+  "order_id_coverage": {
+    "T1": 4,
+    "T2": 36,
+    "T3": 4,
+    "T4": 36
+  },
+  "token_budget": {
+    "train": {
+      "min": 54,
+      "max": 83,
+      "max_plus_decode": 99,
+      "limit": 2048
+    },
+    "val": {
+      "min": 55,
+      "max": 76,
+      "max_plus_decode": 92,
+      "limit": 2048
+    },
+    "test": {
+      "min": 53,
+      "max": 83,
+      "max_plus_decode": 99,
+      "limit": 2048
+    }
+  },
+  "trivial_baselines": {
+    "train": {
+      "always_first": {
+        "correct": 111,
+        "total": 170,
+        "accuracy": 0.6529
+      },
+      "always_ID_1": {
+        "correct": 44,
+        "total": 170,
+        "accuracy": 0.2588
+      },
+      "always_goback": {
+        "correct": 40,
+        "total": 170,
+        "accuracy": 0.2353
+      }
+    },
+    "val": {
+      "always_first": {
+        "correct": 17,
+        "total": 26,
+        "accuracy": 0.6538
+      },
+      "always_ID_1": {
+        "correct": 10,
+        "total": 26,
+        "accuracy": 0.3846
+      },
+      "always_goback": {
+        "correct": 4,
+        "total": 26,
+        "accuracy": 0.1538
+      }
+    },
+    "test": {
+      "always_first": {
+        "correct": 94,
+        "total": 144,
+        "accuracy": 0.6528
+      },
+      "always_ID_1": {
+        "correct": 34,
+        "total": 144,
+        "accuracy": 0.2361
+      },
+      "always_goback": {
+        "correct": 36,
+        "total": 144,
+        "accuracy": 0.25
+      }
+    }
+  },
+  "splits_disjoint": {
+    "template_id": true,
+    "speaker_id": true,
+    "audio_hash": true,
+    "canonical_snapshot_text": true,
+    "phrasing_policy": "balanced coverage"
+  },
+  "verified": 340
+}

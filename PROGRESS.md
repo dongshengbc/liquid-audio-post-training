@@ -4,7 +4,7 @@
 
 ### Phase 1 complete — Local mixed-input inference
 
-The [probe](phase1.py) ran locally against the original model. Both audio-only controls transcribed the intended command correctly with a trailing period. The processor preserved the exact page text. Reordering products changed the text tokens while holding audio features constant. Switching the spoken ordinal kept text tokens identical and changed the audio features (128 × 144 and 128 × 154).
+The [probe](browser_probe.py) ran locally against the original model. Both audio-only controls transcribed the intended command correctly with a trailing period. The processor preserved the exact page text. Reordering products changed the text tokens while holding audio features constant. Switching the spoken ordinal kept text tokens identical and changed the audio features (128 × 144 and 128 × 154).
 
 | Spoken ordinal | Screen order | Expected | Raw decoded response |
 | --- | --- | --- | --- |
@@ -30,9 +30,9 @@ On Apple M2, median warm response time was 0.552 s on MPS and 31.951 s on CPU ac
 
 ### Phase 1 follow-up complete — Programmatic browser control
 
-Ran `uv run phase1f1.py` with Playwright 1.66.1 and headless Chrome in a fresh offline context. The [script](phase1f1.py) runs a three-step trajectory in both page orders: click the second product, `goback()` to the product list, then click the first product. `click(2)` opened Phone details and `goback()` restored the list; `click(1)` then opened Laptop details. Reversed order produced `click(1)` → Laptop → `goback()` → `click(2)` → Phone. Every refreshed detail snapshot contained only the expected heading, and `goback()` restored the exact prior list snapshot and order.
+Ran `uv run browser_controller.py` with Playwright 1.66.1 and headless Chrome in a fresh offline context. The [script](browser_controller.py) runs a three-step trajectory in both page orders: click the second product, `goback()` to the product list, then click the first product. `click(2)` opened Phone details and `goback()` restored the list; `click(1)` then opened Laptop details. Reversed order produced `click(1)` → Laptop → `goback()` → `click(2)` → Phone. Every refreshed detail snapshot contained only the expected heading, and `goback()` restored the exact prior list snapshot and order.
 
-Verified the scripted demo in headless Chrome by calling `run(page, demo=True)`; `uv run phase1f1.py --demo` shows it in visible Chrome with **Replay demo ↻**.
+Verified the scripted demo in headless Chrome by calling `run(page, demo=True)`; `uv run browser_controller.py --demo` shows it in visible Chrome with **Replay demo ↻**.
 
 All 15 rejection checks preserved the page. They cover an unknown ID, malformed `click`/`goback` actions, `goback()` with no history, stale snapshots, a changed page before both action types, a missing or duplicate target, and hidden/disabled targets. The fixture now serves list and detail pages from a local offline origin so real browser history powers `goback()`. Only scripted actions ran. The fixture uses explicit IDs and single-column DOM order. How to assign temporary IDs and determine visual order on unfamiliar layouts remains open.
 
@@ -40,7 +40,7 @@ All 15 rejection checks preserved the page. They cover an unknown ID, malformed 
 
 Built the pilot specified in [DATASET.md](DATASET.md) with [pilot.py](pilot.py)
 (`build` in the cookbook venv, `verify` via `uv run`) and a parameterized
-`Fixture` in [phase1f1.py](phase1f1.py) that preserves the demo and all 15
+`Fixture` in [browser_controller.py](browser_controller.py) that preserves the demo and all 15
 rejection checks. Added [.gitignore](.gitignore) so recordings stay out of Git.
 
 | Metric | Result |
@@ -76,7 +76,7 @@ Phase 3: freeze the offline scorer, run base-model predictions on the pilot
 train/val/test records and the 12-turn smoke test, and report joint action and
 target accuracy, invalid outputs, balanced contrast-edge scores, and the
 trivial-baseline comparison. Keep the four Phase 1 probe cases out of the
-benchmark. Then run the Phase 4 overfit check on `data/pilot/overfit.jsonl`.
+benchmark. Then run the Phase 4 overfit check on `data/pilot/overfit_example_set.jsonl`.
 
 ## Milestone one — Home automation complete
 
@@ -134,3 +134,84 @@ Restored snapshot text before audio in encode_pilot. Next, recheck token
 budgets with the corrected encoder before relying on prior counts. Confirm
 the adapter with the cookbook mapper and resolve scale output paths before
 building scale data.
+
+### Pilot rebuild — 2026-12-31
+
+User completed verification and browsed samples in HTML. The new report
+confirms 340/340 verified turns (170 train, 26 validation, 144 test),
+21 retained recordings, zero quarantined, and at most 95 positions including
+decode allowance. All four split isolation checks passed. The separate
+listening audit is unconfirmed.
+
+Next, freeze the Phase 3 offline scorer and run the base model on train
+and validation examples. Reserve test turns, including those in the smoke
+subset, for final evaluation.
+
+### Phase 3 — Development scorer ready
+
+[Offline scorer](browser_score.py) uses exact pilot-1 outputs without trimming.
+Invalid predictions fail action and joint accuracy. Each state permits one
+action type, so action accuracy equals the valid fraction. Target accuracy
+covers all list turns. No-action is N/A. Score all unordered pairs within
+each non-trajectory group, weighting pairs equally. Compare reference ID
+equality with prediction equality, requiring two valid predictions. Report
+both-correct separately and require all three exact turns per trajectory.
+
+Verified the two-example synthetic contrast test with
+`python3 -m unittest test_browser_score`. The [runner](browser_baseline.py)
+passed syntax compilation only. The user completed inference and scoring. No test predictions generated.
+
+Original commands with updated paths. The runner requires a new output filename for reruns.
+
+```sh
+../cookbook/examples/voice-assistant/.venv/bin/python browser_baseline.py data/baseline/base.jsonl
+python3 browser_score.py data/baseline/base.jsonl > data/baseline/base_report.json
+```
+
+The baseline runner already defaulted to MPS. It now checks availability
+and model placement and prints the inference device at startup. Audio
+preprocessing stays on CPU. Syntax compilation passed without inference.
+The existing base.jsonl has 196 lines and its first entry reports MPS.
+The report shows 196 invalid outputs across train and validation. Next, overfit a tiny training batch to check the training pipeline.
+
+Refactored browser_baseline.py into loading, input preparation, prediction
+and reporting functions. Syntax compilation and a two-row mock run passed.
+The scorer read both raw predictions unchanged, including a trailing newline.
+Actual inference after refactoring remains untested. For a rerun, use a fresh
+output path to preserve the original baseline.
+
+### Pilot grammar update
+
+The generator, scorer and scripted fixture now share [browser_actions.py](browser_actions.py).
+Prompt and grammar versions are `pilot-2`. Use `click|$id=2` and `goback`.
+The schema and speaker assignment seed are unchanged. Earlier results and the
+standalone Phase 1 probe use the original parenthesized format.
+
+Three unit tests passed for strict parsing, detail actions and contrast scoring.
+Syntax checks passed. The previous pilot data was removed before this change.
+The new token counts, fixture replay and baseline accuracy remain unverified.
+Next, rebuild and verify the pilot, then rerun the development baseline.
+
+```sh
+../cookbook/examples/voice-assistant/.venv/bin/python -u browser_dataset.py build --pilot --audio
+uv run browser_dataset.py verify
+mkdir -p data/baseline
+../cookbook/examples/voice-assistant/.venv/bin/python browser_baseline.py data/baseline/base.jsonl
+python3 browser_score.py data/baseline/base.jsonl > data/baseline/base_report.json
+```
+
+### Browser script names and documentation
+
+Updated imports and commands for [browser_probe.py](browser_probe.py) and
+[browser_controller.py](browser_controller.py). The [README file guide](README.md#browser-file-guide)
+explains the scripts and the offline evaluation workflow. All browser modules
+compiled, three unit tests passed, and baseline and controller help commands
+loaded successfully. Full pilot verification remains pending after the rebuild.
+
+### Pilot filenames
+
+Renamed all seven pilot artifacts in place and updated build, verify, browse,
+baseline and scoring paths. The scorer and baseline share the generator's
+`manifest_example_set.jsonl` path. Confirmed all seven files exist and three
+unit tests pass. Generation was not rerun. Next, run the development baseline
+against the renamed manifest.

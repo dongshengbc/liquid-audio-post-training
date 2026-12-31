@@ -2,7 +2,7 @@
 # requires-python = ">=3.10"
 # dependencies = ["playwright==1.66.1"]
 # ///
-"""Run scripted browser controls on an offline fixture with uv run phase1f1.py."""
+"""Run scripted browser controls on an offline fixture with uv run browser_controller.py."""
 
 import argparse
 import html
@@ -10,6 +10,8 @@ import re
 from dataclasses import dataclass
 
 from playwright.sync_api import Error, Locator, Page, expect, sync_playwright
+
+from browser_actions import GOBACK, click, parse_action
 
 BASE = "http://fixture.local"
 NAMES = {"1": "Laptop", "2": "Phone"}
@@ -136,7 +138,11 @@ class Browser:
     def execute(self, snapshot: Snapshot, action: str) -> Snapshot:
         if snapshot is not self.current:
             raise Rejected("stale snapshot")
-        if action == "goback()":
+        try:
+            key = parse_action(action)
+        except ValueError as exc:
+            raise Rejected("invalid action") from exc
+        if key is None:
             if not self.can_go_back:
                 raise Rejected("nothing to go back to")
             if self.read().description != snapshot.description:
@@ -145,10 +151,7 @@ class Browser:
             self.page.go_back()
             self.can_go_back = False
             return self.capture()
-        match = re.fullmatch(r"click\(([1-9][0-9]{0,8})\)", action)
-        if not match:
-            raise Rejected("invalid action")
-        target = snapshot.targets.get(int(match[1]))
+        target = snapshot.targets.get(key)
         if target is None:
             raise Rejected("unknown ID")
         if target.count() != 1:
@@ -196,10 +199,9 @@ def demo_step(page: Page, browser: Browser, step: int, speech: str, action: str,
     show_step(page, step, 6, speech, status)
     page.wait_for_timeout(2000)
     snapshot = browser.current
-    if action.startswith("click("):
-        key = int(action[6:-1])
-        if key in snapshot.targets:
-            snapshot.targets[key].evaluate("el => el.classList.add('selected')")
+    key = parse_action(action)
+    if key is not None and key in snapshot.targets:
+        snapshot.targets[key].evaluate("el => el.classList.add('selected')")
     show_step(page, step, 6, speech, action)
     page.wait_for_timeout(1600)
     updated = browser.execute(snapshot, action)
@@ -224,7 +226,7 @@ def run(page: Page, demo=False):
             raise AssertionError("Unexpected second product")
 
         step += 1
-        click_second = f"click({second})"
+        click_second = click(second)
         if demo:
             detail = demo_step(page, browser, step, "Click the second product", click_second,
                                "Reading visible buttons…")
@@ -237,15 +239,15 @@ def run(page: Page, demo=False):
 
         step += 1
         if demo:
-            restored = demo_step(page, browser, step, "Go back", "goback()", "Returning to product list…")
+            restored = demo_step(page, browser, step, "Go back", GOBACK, "Returning to product list…")
         else:
-            restored = browser.execute(detail, "goback()")
+            restored = browser.execute(detail, GOBACK)
         if restored.description != start.description or list(restored.targets) != [first, second]:
             raise AssertionError("Go back should restore the product list")
-        print("goback() ->", restored.description, flush=True)
+        print("goback ->", restored.description, flush=True)
 
         step += 1
-        click_first = f"click({first})"
+        click_first = click(first)
         if demo:
             other = demo_step(page, browser, step, "Click the first product", click_first,
                               "Reading visible buttons…")
@@ -260,30 +262,30 @@ def run(page: Page, demo=False):
         return
 
     start = browser.reset()
-    check_rejection(browser, start, "click(99)", "unknown ID")
-    check_rejection(browser, start, "click(1);click(2)", "invalid action")
-    check_rejection(browser, start, "goback(1)", "invalid action")
-    check_rejection(browser, start, "goback()", "nothing to go back to")
+    check_rejection(browser, start, click(99), "unknown ID")
+    check_rejection(browser, start, "click|$id=1|$id=2", "invalid action")
+    check_rejection(browser, start, "goback|$id=1", "invalid action")
+    check_rejection(browser, start, GOBACK, "nothing to go back to")
     stale = start
     fresh = browser.capture()
-    check_rejection(browser, stale, "click(1)", "stale snapshot")
-    check_rejection(browser, stale, "goback()", "stale snapshot")
+    check_rejection(browser, stale, click(1), "stale snapshot")
+    check_rejection(browser, stale, GOBACK, "stale snapshot")
     page.evaluate(move_first)
-    check_rejection(browser, fresh, "click(1)", "page changed")
+    check_rejection(browser, fresh, click(1), "page changed")
 
     start = browser.reset()
-    detail = browser.execute(start, "click(2)")
+    detail = browser.execute(start, click(2))
     check_rejection(browser, detail, "back()", "invalid action")
     stale = browser.capture()
     page.evaluate("document.querySelector('h1').textContent = 'Changed'")
-    check_rejection(browser, stale, "goback()", "page changed")
+    check_rejection(browser, stale, GOBACK, "page changed")
 
     start = browser.reset(reverse=True)
-    detail = browser.execute(start, "click(1)")
-    restored = browser.execute(detail, "goback()")
+    detail = browser.execute(start, click(1))
+    restored = browser.execute(detail, GOBACK)
     if restored.description != start.description:
         raise AssertionError("Go back should restore the reversed list")
-    check_rejection(browser, restored, "goback()", "nothing to go back to")
+    check_rejection(browser, restored, GOBACK, "nothing to go back to")
 
     for mutation, reason in [
         ("button.remove()", "missing or ambiguous target"),
@@ -294,7 +296,7 @@ def run(page: Page, demo=False):
         browser.reset()
         snapshot = browser.current
         snapshot.targets[1].evaluate("button => " + mutation)
-        check_rejection(browser, snapshot, "click(1)", reason)
+        check_rejection(browser, snapshot, click(1), reason)
     print("Passed 4 scripted clicks, 2 go-backs, and 15 rejection checks.")
 
 

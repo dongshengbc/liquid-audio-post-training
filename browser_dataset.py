@@ -7,13 +7,13 @@
 
 Commands (browse uses only the standard library):
 
-  ../cookbook/examples/voice-assistant/.venv/bin/python -u browser_dataset.py build
+  ../cookbook/examples/voice-assistant/.venv/bin/python -u browser_dataset.py build --pilot --audio
   uv run browser_dataset.py verify
   python3 browser_dataset.py browse
 
 With --audio, `build` synthesizes TTS, runs the base-model ASR sanity check, measures the
-2048-token budget, and writes data/pilot/prepared.jsonl plus group declarations.
-`verify` drives phase1f1.Browser on a fresh offline fixture for every episode,
+2048-token budget, and writes data/pilot/all_examples.jsonl plus group declarations.
+`verify` drives browser_controller.Browser on a fresh offline fixture for every episode,
 asserts byte-equal DOM snapshots, and writes the final manifest, smoke/overfit
 batches, and audit report.
 
@@ -33,24 +33,25 @@ import subprocess
 import tempfile
 from pathlib import Path
 
+from browser_actions import CLICK_PREFIX, GOBACK, GRAMMAR_VERSION, click
+
 ROOT = Path(__file__).parent
 DATA = ROOT / "data" / "pilot"
 AUDIO = DATA / "audio"
-PREPARED = DATA / "prepared.jsonl"
-GROUPS = DATA / "groups.jsonl"
-QUARANTINE = DATA / "quarantine.jsonl"
+ALL_EXAMPLES = DATA / "all_examples.jsonl"
+EXAMPLE_GROUPS = DATA / "example_groups.jsonl"
+QUARANTINED_EXAMPLES = DATA / "quarantined_examples.jsonl"
 AUDIT_SAMPLE = DATA / "asr_audit_sample.jsonl"
-MANIFEST = DATA / "manifest.jsonl"
-SMOKE = DATA / "smoke.jsonl"
-OVERFIT = DATA / "overfit.jsonl"
-REPORT = DATA / "report.json"
+MANIFEST_EXAMPLE_SET = DATA / "manifest_example_set.jsonl"
+SMOKE_EXAMPLE_SET = DATA / "smoke_example_set.jsonl"
+OVERFIT_EXAMPLE_SET = DATA / "overfit_example_set.jsonl"
+VERIFY_REPORT = DATA / "verify_report.json"
 
 SCHEMA_VERSION = "pilot-1"
-PROMPT_VERSION = "pilot-1"
-GRAMMAR_VERSION = "pilot-1"
+PROMPT_VERSION = "pilot-2"
 GENERATOR_SEED = 20261230
 SYSTEM_PROMPT = (
-    "Follow the spoken command. Reply only with click(ID) or goback() using the product ID."
+    f"Follow the spoken command. Reply only with {CLICK_PREFIX}ID or {GOBACK}. Replace ID with the product ID."
 )
 ASR_PROMPT = "Perform ASR."
 ASR_MODEL = "LiquidAI/LFM2.5-Audio-1.5B"
@@ -228,9 +229,7 @@ def build_specs(pilot=True):
                  template_id, split, **speech):
         transcript, phrasing_id = phrasing(command_type, **speech)
         speaker = voice_for(split, transcript, pilot=pilot)
-        action = "goback()" if command_type == "goback" else (
-            f"click({speech['target_id']})" if "target_id" in speech else None
-        )
+        action = GOBACK if command_type == "goback" else click(speech["target_id"])
         return {
             "episode_key": episode_key,
             "fixture_key": fixture_key,
@@ -273,7 +272,7 @@ def build_specs(pilot=True):
                 group_id = f"{split}:{template_id}:traj:o{oi}:p{pi}"
                 add_group(
                     group_id, split, "trajectory", "trajectory_valid",
-                    "click to detail, goback() restores exact start list, then click another product",
+                    "click to detail, goback restores exact start list, then click another product",
                     {"held_fixed": ["snapshot order"], "varied": ["turn", "state"]},
                 )
                 first_list = list_snapshot(heading, items)
@@ -453,7 +452,7 @@ def validate_groups(records, groups):
         assert len(members) == len(group["example_ids"]), group["group_id"]
         for r in members:
             expected = intended_target_id(r)
-            assert r["action"] == ("goback()" if expected is None else f"click({expected})"), r["example_id"]
+            assert r["action"] == (GOBACK if expected is None else click(expected)), r["example_id"]
             assert r["target_id"] == (None if expected is None else int(expected)), r["example_id"]
         relation = group["expected_relation"]
         if relation == "target_changes":
@@ -467,13 +466,13 @@ def validate_groups(records, groups):
                 ordinal = r["phrasing_id"].split("_")[1]
                 index = ORDINALS.index(ordinal)
                 visible = sorted(r["elements"].items(), key=lambda kv: kv[1]["position"])
-                assert r["action"] == f"click({visible[index][0]})", r["example_id"]
+                assert r["action"] == click(visible[index][0]), r["example_id"]
         elif relation == "trajectory_valid":
             assert len(members) == 3, group["group_id"]
             t1, t2, t3 = members
             assert t1["state"] == "list" and t2["state"] == "detail" and t3["state"] == "list"
-            assert t1["action"].startswith("click(") and t2["action"] == "goback()"
-            assert t3["action"].startswith("click(") and t1["action"] != t3["action"]
+            assert t1["action"].startswith(CLICK_PREFIX) and t2["action"] == GOBACK
+            assert t3["action"].startswith(CLICK_PREFIX) and t1["action"] != t3["action"]
             assert t2["snapshot"] == t1["expected_next_state"]
             assert t3["snapshot"] == t1["snapshot"]
             assert t2["expected_next_state"] == t1["snapshot"]
@@ -513,7 +512,7 @@ def cmd_build(pilot=False, audio=False):
         import torch
         from liquid_audio import LFM2AudioProcessor
         from liquid_audio.processor import ChatState, mel2emb_len
-        from phase1 import encode, load_model, MODEL, REV
+        from browser_probe import encode, load_model, MODEL, REV
 
         assert MODEL == ASR_MODEL and REV == ASR_REV
         AUDIO.mkdir(parents=True, exist_ok=True)
@@ -573,13 +572,13 @@ def cmd_build(pilot=False, audio=False):
             audit.append(entry)
             if not ok:
                 quarantine.append(entry)
-        write_jsonl(QUARANTINE, quarantine)
+        write_jsonl(QUARANTINED_EXAMPLES, quarantine)
         write_jsonl(AUDIT_SAMPLE, audit[:12] + [q for q in quarantine if q not in audit[:12]])
         quarantine_rate = len(quarantine) / len(recordings)
         print(f"ASR sanity: {len(recordings) - len(quarantine)}/{len(recordings)} passed "
               f"(quarantine rate {quarantine_rate:.1%})", flush=True)
         for q in quarantine:
-            print("  QUARANTINE", q["speaker_id"], repr(q["transcript"]), "->", repr(q["asr_raw"]))
+            print("  QUARANTINED_EXAMPLES", q["speaker_id"], repr(q["transcript"]), "->", repr(q["asr_raw"]))
 
         asr_checks = {
             (e["speaker_id"], e["transcript"]): {
@@ -621,7 +620,7 @@ def cmd_build(pilot=False, audio=False):
             assert input_positions + MAX_NEW_TOKENS <= TOKEN_BUDGET, r["example_id"]
             r["input_positions"] = input_positions
             tokens = proc.text.encode(r["action"], add_special_tokens=False)
-            assert tokens and proc.text.decode(tokens) == r["action"], r["action"]
+            assert 0 < len(tokens) <= MAX_NEW_TOKENS and proc.text.decode(tokens) == r["action"], r["action"]
             if idx % 100 == 0:
                 print(f"  budget checked {idx}/{len(records)}", flush=True)
     else:
@@ -642,19 +641,19 @@ def cmd_build(pilot=False, audio=False):
         print("Skipped audio synthesis (--audio not set)", flush=True)
 
     validate_groups(records, groups)
-    write_jsonl(PREPARED, [{k: r.get(k) for k in FIELDS} | {"episode_key": r["episode_key"],
+    write_jsonl(ALL_EXAMPLES, [{k: r.get(k) for k in FIELDS} | {"episode_key": r["episode_key"],
                                                 "fixture_key": r["fixture_key"]}
                            for r in records])
-    write_jsonl(GROUPS, groups)
+    write_jsonl(EXAMPLE_GROUPS, groups)
     print("Prepared", len(records), "turns;", len(groups), "groups", flush=True)
 
 def cmd_verify():
     """Verify every prepared turn against a freshly reset fixture in real Chrome."""
     from playwright.sync_api import sync_playwright
-    from phase1f1 import Browser, Fixture, install
+    from browser_controller import Browser, Fixture, install
 
-    prepared = read_jsonl(PREPARED)
-    groups = read_jsonl(GROUPS)
+    prepared = read_jsonl(ALL_EXAMPLES)
+    groups = read_jsonl(EXAMPLE_GROUPS)
     by_episode = {}
     for record in prepared:
         by_episode.setdefault(record["episode_key"], []).append(record)
@@ -696,7 +695,7 @@ def cmd_verify():
     records = [{k: r[k] for k in FIELDS} for r in prepared]
     assert all(r["verified"] for r in records)
     validate_groups(records, groups)
-    write_jsonl(MANIFEST, records)
+    write_jsonl(MANIFEST_EXAMPLE_SET, records)
 
     # Engineering smoke test (one trajectory per template) and Phase 4 overfit batch.
     traj_by_id = {}
@@ -717,10 +716,10 @@ def cmd_verify():
         {**record, "example_id": "overfit:" + record["example_id"], "subset": "overfit"}
         for traj_id in overfit_ids for record in traj_by_id[traj_id]
     ]
-    write_jsonl(SMOKE, smoke)
-    write_jsonl(OVERFIT, overfit)
+    write_jsonl(SMOKE_EXAMPLE_SET, smoke)
+    write_jsonl(OVERFIT_EXAMPLE_SET, overfit)
     report = audit_report(records, groups)
-    REPORT.write_text(json.dumps(report, indent=2) + "\n")
+    VERIFY_REPORT.write_text(json.dumps(report, indent=2) + "\n")
     print(json.dumps({
         "turns": len(records), "groups": len(groups),
         "smoke": len(smoke), "overfit": len(overfit),
@@ -742,16 +741,16 @@ def audit_report(records, groups):
 
     def first_id(r):
         if r["state"] == "detail":
-            return "goback()"
+            return GOBACK
         key = next(k for k, v in r["elements"].items() if v["position"] == 1)
-        return f"click({key})"
+        return click(key)
 
     baselines = {}
     for s in splits:
         baselines[s] = {
             "always_first": baseline_acc(first_id, by_split[s]),
-            "always_ID_1": baseline_acc(lambda r: "click(1)", by_split[s]),
-            "always_goback": baseline_acc(lambda r: "goback()", by_split[s]),
+            "always_ID_1": baseline_acc(lambda r: click(1), by_split[s]),
+            "always_goback": baseline_acc(lambda r: GOBACK, by_split[s]),
         }
 
     # Cross-split disjointness.
@@ -791,7 +790,7 @@ def audit_report(records, groups):
         assert {r["command_type"] for r in by_split[s]} == {"ordinal_click", "named_click", "goback"}
         assert len({r["template_id"] for r in by_split[s]}) >= (2 if s == "train" else 1)
 
-    quarantine = read_jsonl(QUARANTINE)
+    quarantine = read_jsonl(QUARANTINED_EXAMPLES)
     total_recordings = len(quarantine) + len({(r["speaker_id"], r["transcript"]) for r in records})
     budget = {}
     for s in splits:
@@ -831,8 +830,8 @@ def main():
                         help="Generate pilot data (default: False, generates at scale)")
     parser.add_argument("--audio", action="store_true", default=False,
                         help="Synthesize TTS audio (default: False, skip audio generation)")
-    parser.add_argument("--source", type=Path, default=PREPARED,
-                        help="JSONL file for browse (defaults to pilot prepared rows)")
+    parser.add_argument("--source", type=Path, default=ALL_EXAMPLES,
+                        help="JSONL file for browse (defaults to all_examples.jsonl)")
     args = parser.parse_args()
     if args.step == "browse":
         browse(args.source)

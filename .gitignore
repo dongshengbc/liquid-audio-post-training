@@ -7,5 +7,5 @@ data/pilot/audio/
 *.gguf
 .venv/
 __pycache__/
-data/*/prepared.html
-data/*/manifest.html
+data/*/all_examples.html
+data/*/manifest_example_set.html
