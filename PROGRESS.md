@@ -345,3 +345,14 @@ named and 36/36 back. All 36 three-turn sequences and 81 contrast pairs
 were correct offline. The 144 turns reuse seven synthesized recordings from
 Moira on one held-out template (T4). This test set has now been evaluated.
 Next, measure performance on fresh human speech and unfamiliar layouts.
+
+### Human voice replay
+
+Ran browser_human.py locally with the frozen step-50 checkpoint and pilot
+test snapshots. Cookbook HEAD 347ed1444ca5f02cf3ed7f0997eeb71cdf7bce3c.
+Replaced synthesized clips with seven iPhone recordings mapped by filename,
+converted to mono 16 kHz PCM WAV. [Report](data/human/eval-20261231T171913796511Z/report.json)
+shows 143/144 exact actions, 0 invalid and 36/36 correct offline trajectories.
+On ex0339, Keyboard (3) was requested and Monitor (1) predicted.
+No actions executed. Recordings remain local and ignored by Git.
+Next, try fresh takes across more speakers and layouts to assess robustness.

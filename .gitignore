@@ -1,5 +1,6 @@
 # Recordings, model weights and local environments stay out of Git.
-data/pilot/audio/
+data/*/audio/
+.DS_Store
 *.aiff
 *.wav
 *.mp3

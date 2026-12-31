@@ -1,0 +1,139 @@
+{
+  "action": {
+    "count": 144,
+    "total": 144,
+    "rate": 1.0
+  },
+  "target": {
+    "count": 107,
+    "total": 108,
+    "rate": 0.9907407407407407
+  },
+  "joint": {
+    "count": 143,
+    "total": 144,
+    "rate": 0.9930555555555556
+  },
+  "invalid": {
+    "count": 0,
+    "total": 144,
+    "rate": 0.0
+  },
+  "no_action": null,
+  "trajectory": {
+    "count": 36,
+    "total": 36,
+    "rate": 1.0
+  },
+  "pairs": {
+    "all": {
+      "both_correct": {
+        "count": 79,
+        "total": 81,
+        "rate": 0.9753086419753086
+      },
+      "relation": {
+        "count": 80,
+        "total": 81,
+        "rate": 0.9876543209876543
+      }
+    },
+    "reid": {
+      "both_correct": {
+        "count": 30,
+        "total": 30,
+        "rate": 1.0
+      },
+      "relation": {
+        "count": 30,
+        "total": 30,
+        "rate": 1.0
+      }
+    },
+    "invariant": {
+      "both_correct": {
+        "count": 27,
+        "total": 27,
+        "rate": 1.0
+      },
+      "relation": {
+        "count": 27,
+        "total": 27,
+        "rate": 1.0
+      }
+    },
+    "change": {
+      "both_correct": {
+        "count": 52,
+        "total": 54,
+        "rate": 0.9629629629629629
+      },
+      "relation": {
+        "count": 53,
+        "total": 54,
+        "rate": 0.9814814814814815
+      }
+    },
+    "reorder": {
+      "both_correct": {
+        "count": 45,
+        "total": 45,
+        "rate": 1.0
+      },
+      "relation": {
+        "count": 45,
+        "total": 45,
+        "rate": 1.0
+      }
+    },
+    "swap_speech": {
+      "both_correct": {
+        "count": 4,
+        "total": 6,
+        "rate": 0.6666666666666666
+      },
+      "relation": {
+        "count": 5,
+        "total": 6,
+        "rate": 0.8333333333333334
+      }
+    }
+  },
+  "by_clip": {
+    "first": {
+      "count": 13,
+      "total": 13,
+      "rate": 1.0
+    },
+    "second": {
+      "count": 43,
+      "total": 43,
+      "rate": 1.0
+    },
+    "third": {
+      "count": 1,
+      "total": 1,
+      "rate": 1.0
+    },
+    "bottle": {
+      "count": 25,
+      "total": 25,
+      "rate": 1.0
+    },
+    "keyboard": {
+      "count": 12,
+      "total": 13,
+      "rate": 0.9230769230769231
+    },
+    "monitor": {
+      "count": 13,
+      "total": 13,
+      "rate": 1.0
+    },
+    "goback": {
+      "count": 36,
+      "total": 36,
+      "rate": 1.0
+    }
+  }
+}
