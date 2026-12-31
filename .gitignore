@@ -1,0 +1,11 @@
+# Recordings, model weights and local environments stay out of Git.
+data/pilot/audio/
+*.aiff
+*.wav
+*.mp3
+*.safetensors
+*.gguf
+.venv/
+__pycache__/
+data/*/prepared.html
+data/*/manifest.html

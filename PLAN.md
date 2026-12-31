@@ -34,9 +34,9 @@ Run `uv run phase1f1.py` with Google Chrome installed. The [Python Playwright te
 
 ## Phase 2 — Build a browser dataset
 
-Start with a **2,048-token context budget per example** across preprocessing, training and evaluation. Count the system prompt, chat formatting, page description, audio embedding positions and assistant action together. Measure the encoded length with the model processor and reserve room for the action during inference.
+See [DATASET.md](DATASET.md) for the goal and design. Start with a **2,048-token context budget per example** across preprocessing, training and evaluation. Count the system prompt, chat formatting, page description, audio embedding positions and assistant action together. Measure the encoded length with the model processor and reserve room for the action during inference.
 
-Start with local product lists. Capture visible roles, labels, order and temporary IDs. Randomize IDs independently of position and vary list length. Pair identical speech with reordered pages and identical pages with different speech. Add named targets, ambiguous commands and absent targets with a no-action label. Include another action such as focusing a search field before measuring action selection.
+Start with local product lists of 2–3 visible, uniquely named items. Capture visible roles, labels, order and temporary IDs. Randomize IDs independently of position and vary order. Pair identical speech with reordered pages and identical pages with different speech. Include ordinal and named clicks plus `goback()` to return from a detail view to the product list, so trajectories can chain `click` → `goback()` → `click`. See [DATASET.md](DATASET.md) for the pilot assumptions, frozen formats, and pass gates; absent/ambiguous targets, `no_action`, and `focus` are deferred.
 
 Split by page template before generating variants. Keep recordings and their variants within one split. Reserve unfamiliar templates and speakers for the final test. Check that every reference target is visible and unique, and keep audio outside Git.
 

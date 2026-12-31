@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Browser voice dataset</title>
+<style>
+*{box-sizing:border-box}body{margin:4vw auto;padding:0 4vw;max-width:1320px;background:#f5f6f2;color:#192e32;font:15px/1.5 system-ui}
+small,label{color:#49646a;font-weight:600}h1,h2{letter-spacing:-.04em;margin:.35em 0}nav,header,footer{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:18px 0}
+input,select,button,article,section{font:inherit;color:inherit;background:white;border:1px solid #d5dfdd;border-radius:9px;padding:10px}
+input{flex:1;min-width:190px}button{cursor:pointer}button:disabled{opacity:.45}main{display:grid;grid-template-columns:38% 1fr;gap:20px}
+section{overflow:auto;height:64vh;padding:5px}section button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid #edf0ee}
+button:hover,button[aria-current=true]{background:#def1eb}article{padding:24px;min-width:0}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f1f4f3;padding:16px;border-radius:8px}
+strong{color:#006952}audio{width:100%;margin:12px 0}summary{cursor:pointer}#count{margin-left:auto}
+@media(max-width:740px){main{grid-template-columns:1fr}section{height:26vh}}
+</style>
+<small>LIQUID AUDIO / BROWSER CONTROL</small>
+<header><h1>Dataset explorer</h1><span id="source"></span><strong id="count"></strong></header>
+<nav><input type="search" placeholder="Search commands, pages, IDs or actions" aria-label="Search"></nav>
+<main><section aria-label="Examples"></section><article></article></main>
+<script>
+const initial=/*ROWS*/null;
+const picker=document.createElement('input');
+picker.type='file';
+picker.accept='.jsonl';
+picker.onchange=async()=>{
+  const file=picker.files[0];
+  if(!file)return;
+  try{
+    const rows=(await file.text()).split(/\r?\n/).filter(line=>line.trim()).map(line=>JSON.parse(line));
+    start(rows,file.name);
+  }catch{alert('Choose a browser dataset JSONL file.')}
+};
+if(initial) start(initial,location.pathname.split('/').pop().replace('.html','.jsonl'));
+else document.querySelector('#source').append('Choose a JSONL file ',picker);
+function start(rows,name){
+const $=s=>document.querySelector(s);
+function add(parent,tag,text){
+  const el=document.createElement(tag);
+  el.textContent=text;
+  parent.append(el);
+  return el;
+}
+$('#source').textContent=name;
+const filters=['split','template_id','command_type','speaker_id'].map(key=>{
+  const label=key.replace('_id','').replace('_type','');
+  const select=add($('nav'),'select','');
+  select.setAttribute('aria-label',label);
+  select.add(new Option('All '+label+'s',''));
+  for(const value of new Set(rows.map(r=>r[key]))) select.add(new Option(value,value));
+  return r=>!select.value||r[key]===select.value;
+});
+const list=$('section'), detail=$('article');
+function show(r,button){
+  list.querySelector('[aria-current]')?.removeAttribute('aria-current');
+  button.setAttribute('aria-current','true');
+  detail.replaceChildren();
+  add(detail,'small',[r.example_id,r.split,r.template_id,r.speaker_id,'Turn '+r.turn_index].join(' · '));
+  add(detail,'h2',r.transcript);
+  if(/^audio\/[a-f0-9]{64}\.wav$/.test(r.audio_ref)){
+    const audio=add(detail,'audio','');
+    audio.controls=true;
+    audio.onerror=()=>audio.replaceWith('Recording unavailable');
+    audio.src=(initial?'':'data/pilot/')+r.audio_ref;
+  }else add(detail,'p','No recording attached');
+  add(detail,'label','Page snapshot');
+  add(detail,'pre',r.snapshot);
+  add(detail,'label','Expected action → next page');
+  add(detail,'h2',r.action+' → '+r.expected_next_state);
+  add(detail,'p',r.group_id);
+  const raw=add(detail,'details','');
+  add(raw,'summary','View JSON record');
+  add(raw,'pre',JSON.stringify(r,null,2));
+}
+function render(){
+  const query=$('input').value.trim().toLowerCase();
+  list.replaceChildren();
+  detail.replaceChildren();
+  for(const r of rows){
+    if(!filters.every(test=>test(r))||![r.example_id,r.group_id,r.transcript,r.snapshot,r.action].join(' ').toLowerCase().includes(query))continue;
+    const b=add(list,'button','');
+    add(b,'small',r.example_id+' · '+r.split+' · '+r.template_id+'   ');
+    add(b,'strong',r.action);
+    add(b,'div',r.transcript);
+    b.onclick=()=>show(r,b);
+  }
+  $('#count').textContent=list.childElementCount+' / '+rows.length+' turns';
+  list.scrollTop=0;
+  if(list.firstChild) list.firstChild.click();
+  else add(detail,'p','No matching turns. Try clearing a filter.');
+}
+$('nav').oninput=render;
+render();
+}
+</script></html>

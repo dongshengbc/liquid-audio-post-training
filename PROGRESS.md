@@ -30,15 +30,53 @@ On Apple M2, median warm response time was 0.552 s on MPS and 31.951 s on CPU ac
 
 ### Phase 1 follow-up complete — Programmatic browser control
 
-Ran `uv run phase1f1.py` with Playwright 1.66.1 and headless Chrome in a fresh offline context. The [script](phase1f1.py) selected the second visible button in both orders. `click(2)` opened Phone details and `click(1)` opened Laptop details. Both refreshed snapshots contained only the expected heading.
+Ran `uv run phase1f1.py` with Playwright 1.66.1 and headless Chrome in a fresh offline context. The [script](phase1f1.py) runs a three-step trajectory in both page orders: click the second product, `goback()` to the product list, then click the first product. `click(2)` opened Phone details and `goback()` restored the list; `click(1)` then opened Laptop details. Reversed order produced `click(1)` → Laptop → `goback()` → `click(2)` → Phone. Every refreshed detail snapshot contained only the expected heading, and `goback()` restored the exact prior list snapshot and order.
 
-Verified both scripted clicks in visible Chrome with `uv run phase1f1.py --demo`. Select **Replay both steps** to repeat or close the window to exit.
+Verified the scripted demo in headless Chrome by calling `run(page, demo=True)`; `uv run phase1f1.py --demo` shows it in visible Chrome with **Replay demo ↻**.
 
-All eight rejection checks preserved the HTML. They covered an unknown ID, malformed action, stale snapshot, reordered page, missing or duplicate target, hidden target and disabled target. Only scripted actions ran. The fixture uses explicit IDs and single-column DOM order. How to assign temporary IDs and determine visual order on unfamiliar layouts remains open.
+All 15 rejection checks preserved the page. They cover an unknown ID, malformed `click`/`goback` actions, `goback()` with no history, stale snapshots, a changed page before both action types, a missing or duplicate target, and hidden/disabled targets. The fixture now serves list and detail pages from a local offline origin so real browser history powers `goback()`. Only scripted actions ran. The fixture uses explicit IDs and single-column DOM order. How to assign temporary IDs and determine visual order on unfamiliar layouts remains open.
+
+### Phase 2 pilot dataset complete
+
+Built the pilot specified in [DATASET.md](DATASET.md) with [pilot.py](pilot.py)
+(`build` in the cookbook venv, `verify` via `uv run`) and a parameterized
+`Fixture` in [phase1f1.py](phase1f1.py) that preserves the demo and all 15
+rejection checks. Added [.gitignore](.gitignore) so recordings stay out of Git.
+
+| Metric | Result |
+| --- | --- |
+| Turns / groups / episodes | 340 / 108 / 180 |
+| Split turns (train / val / test) | 170 / 26 / 144 |
+| Command types (ordinal / named / goback) | 138 / 122 / 80 |
+| Contrast edges (trajectory / reorder / reid / swap speech) | 240 / 48 / 32 / 20 |
+| Templates and order × ID coverage | `T1` 4, `T2` 36, `T3` 4, `T4` 36 (complete) |
+| Reference-action verification | 340/340 (100%), DOM snapshots byte-equal |
+| ASR sanity (`"Perform ASR."`, base `95d7e5a0…`) | 21/21 recordings (0% quarantine) |
+| Token positions + 16 decode cap | max 94 ≤ 2048 (no truncation) |
+| Trivial baselines (train / val / test) | always-first 65.3 / 65.4 / 65.3%; always-ID-1 25.9 / 38.5 / 23.6%; always-goback 23.5 / 15.4 / 25.0% |
+
+Manifest, group declarations, report, and 12-record human ASR audit sample are
+in `data/pilot/`; 21 canonical float32 WAVs are in the gitignored
+`data/pilot/audio/`. Speaker sets are `Samantha`/`Tessa` (train), `Daniel`
+(val), `Moira` (test); `template_id`, `speaker_id`, `audio_hash`, and canonical
+snapshot text are disjoint across splits, with balanced phrasing coverage and
+no contradictory labels. All Playwright actions were scripted reference
+actions; no model predictions were run or executed.
+
+Deviations from the [DATASET.md](DATASET.md) staging hint, documented there:
+four templates instead of 2–3 so train ≥2 plus held-out val and test all hold;
+`order_sensitive` for ordinal Reorder (fixed non-positional ID→name map);
+`expected_relation`, `subset`, and `input_positions` added to records. Every
+voice/transcript pair used was calibrated against base ASR beforehand; the
+human listening audit of `data/pilot/asr_audit_sample.jsonl` remains open.
 
 ### Next step
 
-Start phase 2 with a small set of local product pages. Verify that visible order and temporary IDs yield unambiguous reference actions before expanding the dataset. Keep the four probe cases out of the benchmark.
+Phase 3: freeze the offline scorer, run base-model predictions on the pilot
+train/val/test records and the 12-turn smoke test, and report joint action and
+target accuracy, invalid outputs, balanced contrast-edge scores, and the
+trivial-baseline comparison. Keep the four Phase 1 probe cases out of the
+benchmark. Then run the Phase 4 overfit check on `data/pilot/overfit.jsonl`.
 
 ## Milestone one — Home automation complete
 
@@ -82,3 +120,17 @@ Matched all 39 [manual reviews](../cookbook/examples/voice-assistant/evals/local
 - **18 incorrect calls** included 5 transcription errors, 5 wrong argument keys, 3 incorrect values, 3 wrong functions and 2 missing arguments.
 
 Exact match remains **358/397 (90.2%)**. Counting the 21 manually accepted differences gives **379/397 (95.5%)**. Only exact-match failures received manual review.
+
+### Phase 2 follow-up — Dataset browsing and format
+
+Inspected the cached Paulescu/OHF-Voice-audio-20260504 schema, one raw test
+record and cookbook 347ed1444ca5f02cf3ed7f0997eeb71cdf7bce3c. Added a local
+chat adapter and HTML viewer (see DATASET.md). Checked one prepared row and
+one manifest row in headless Chrome, including search, file selection and
+WAV metadata. The prepared sample had no recording and the manifest sample
+had WAV bytes. No dataset files were rewritten or model runs performed.
+
+Restored snapshot text before audio in encode_pilot. Next, recheck token
+budgets with the corrected encoder before relying on prior counts. Confirm
+the adapter with the cookbook mapper and resolve scale output paths before
+building scale data.
