@@ -228,3 +228,120 @@ Cookbook HEAD at review was `347ed1444ca5f02cf3ed7f0997eeb71cdf7bce3c`.
 The local runner uses snapshot text and recorded speech with a browser
 prompt and offline scoring. Next, overfit the six training examples in
 `data/pilot/overfit_example_set.jsonl` to check the Phase 4 training pipeline.
+
+### Phase 4 — Preprocessing and training implemented
+
+Added local MPS (default), explicit CPU and Modal A100 paths for both stages.
+[Run instructions](README.md#browser-fine-tuning) cover cache reuse, memory
+options and checkpoints. Separated scale build and verification paths from
+the pilot. No dataset regeneration was performed.
+
+Compared with cookbook `347ed1444ca5f02cf3ed7f0997eeb71cdf7bce3c` and
+liquid-audio 1.2.0, the browser pipeline uses the baseline ChatState prefix
+instead of the OHF mapper and supervises the action and stop token. It uses
+the LiquidAI Arrow layout, loader, collator and model loss with a single-device
+AdamW loop, explicit validation split and weights-only saves. The optional
+last-layer mode freezes the rest of the model. Modal uses browser-voice-data.
+
+Two real CPU examples round-tripped through the cached processor, Arrow and
+LiquidAI loader. Their masks and answer-free generation prefixes passed.
+A toy parameter updated and two checkpoints were saved in temporary storage.
+Split selection and local Modal job definitions were checked without launching
+remote jobs. No actual LFM training or MPS/Modal execution was tested.
+Next, preprocess the pilot and check whether overfit generation gets 6/6.
+
+### MPS backward pass
+
+The pilot cache metadata confirms 170 train, 26 validation and 6 overfit
+examples. The first full-model MPS run failed at loss.backward() with an
+empty placeholder tensor. LiquidAI 1.2.0 processes zero-length audio output
+even for text targets. The MPS training and validation path now skips that
+branch, preserving the speech encoder, adapter, shifted assistant labels and
+tied text projection. Cross-entropy runs in float32. CPU and CUDA retain the
+upstream loss. The cache format is unchanged.
+
+A synthetic two-example backward test passed on CPU and MPS (BF16), including
+unequal speech lengths, padding and gradients through the text embedding and
+audio adapter. The toy optimizer and checkpoint test passed. The exact failing
+kernel is unconfirmed. Next, retry the full overfit command on MPS.
+
+### Standalone checkpoint evaluation
+
+The user completed 50 MPS steps with the last two blocks trainable after
+full AdamW exceeded available MPS memory. The saved step-50 metrics show
+loss 0.000798. Evaluation was interrupted before writing any predictions.
+Checked the checkpoint header against the pinned base weights (931 matching
+tensor names and shapes) and confirmed the cache resolves to six overfit rows.
+Nine tests passed including mocked exact scoring and output protection.
+Actual checkpoint inference remains pending. Run from the cookbook environment:
+
+```sh
+python browser_eval.py --checkpoint data/pilot/checkpoints/overfit-20261231T163239489833Z/step-50
+```
+
+### Phase 4 overfit check passed
+
+The user reloaded step 50 of overfit-20261231T163239489833Z on MPS.
+All six printed predictions matched exactly (four clicks and two back
+actions). The saved evaluation has six rows. Standalone evaluation took
+45 seconds. The training command took 9m 12s including the interrupted
+initial evaluation. Cookbook HEAD at review remained
+`347ed1444ca5f02cf3ed7f0997eeb71cdf7bce3c`. Only the final two language
+blocks were trained. Generalization remains unknown.
+
+Next, train from the original base on 170 examples and select checkpoints
+on the 26 validation examples. Compare with always-first (17/26) and keep
+the 144 test examples sealed.
+
+### Modal pilot preprocessing complete
+
+Ran `browser_preprocess.py --dataset pilot --modal` on 2026-12-31
+(app `ap-e0gihiEBspbCOd5Q8TXvc7`, A100-80GB, cookbook HEAD
+`347ed1444ca5f02cf3ed7f0997eeb71cdf7bce3c`). Used the Phase 4 browser
+prefix and masking changes above. Verified persistent volume
+`browser-voice-data` at `/pilot/preprocessed`. Remote metadata matched
+local counts and maximum lengths for train (170, 89), val (26, 82)
+and overfit (6, 84). Each split has one nonempty Arrow shard referenced
+by state.json. Tensor equality and cost were not checked. Test data stayed
+local. Next, train the pilot on Modal using the existing cache.
+
+### Modal pilot training verified
+
+Run train-20261231T164951350965Z completed 200 steps on CUDA with batch 8,
+peak LR 5e-5, seed 42 and no layer freezing. Modal app
+ap-9luD1YYTlTT98YpfCpaEUd stopped normally after 6m 07s of app time.
+Cookbook HEAD at review was 347ed1444ca5f02cf3ed7f0997eeb71cdf7bce3c.
+The Phase 4 recipe deviations above apply. Cost unknown.
+
+Validation losses for steps 50, 100, 150 and 200 were 0.00013420,
+0.00144152, 0.00013911 and 0.00791233. Step 50 wins by validation loss.
+All four weights files on browser-voice-data matched their header lengths
+(2,907,152,864 bytes each). Modal saves tied depth embedding weights as
+aliases. The local strict loader needs to restore those aliases before
+evaluating step 50 on the 26 validation examples. Exact accuracy remains
+unknown. Keep test inputs sealed.
+
+Updated the local loader to restore Modal's tied depth embedding aliases
+before strict loading. Synthetic aliased and ordinary tensor files passed.
+Step-50 inference on validation remains pending.
+
+Downloaded step 50 with [scratch/download_step50.py](scratch/download_step50.py).
+Verified the local 2,907,152,864-byte file header (923 tensors and 8 aliases),
+run metadata and step metrics. Weights are Git-ignored. Next, run validation
+with `python browser_eval.py --checkpoint data/pilot/checkpoints/train-20261231T164951350965Z/step-50 --split val`.
+
+### Phase 4 pilot held-out comparison complete
+
+Confirmed 26/26 exact validation predictions and froze step 50 by SHA-256
+before test inference. [Selection](data/pilot/holdout/selection.json) and
+[report](data/pilot/holdout/report.json) record the comparison. Cookbook HEAD
+347ed1444ca5f02cf3ed7f0997eeb71cdf7bce3c. Used the custom pilot-2 snapshot
+and speech prompt, greedy 16-token cap, BF16 MPS, CPU feature extraction
+and identical verified inputs for both models. No browser actions executed.
+
+Step 50 scored 144/144 versus 0/144 base and 94/144 always-first, gains of
+100 and 34.7 percentage points. Exact by command was 57/57 ordinal, 51/51
+named and 36/36 back. All 36 three-turn sequences and 81 contrast pairs
+were correct offline. The 144 turns reuse seven synthesized recordings from
+Moira on one held-out template (T4). This test set has now been evaluated.
+Next, measure performance on fresh human speech and unfamiliar layouts.

@@ -12,7 +12,8 @@ Commands (browse uses only the standard library):
   python3 browser_dataset.py browse
 
 With --audio, `build` synthesizes TTS, runs the base-model ASR sanity check, measures the
-2048-token budget, and writes data/pilot/all_examples.jsonl plus group declarations.
+2048-token budget, and writes examples under data/pilot or data/scale.
+Use verify --scale for scale builds. Plain verify selects the pilot.
 `verify` drives browser_controller.Browser on a fresh offline fixture for every episode,
 asserts byte-equal DOM snapshots, and writes the final manifest, smoke/overfit
 batches, and audit report.
@@ -37,6 +38,7 @@ from browser_actions import CLICK_PREFIX, GOBACK, GRAMMAR_VERSION, click
 
 ROOT = Path(__file__).parent
 DATA = ROOT / "data" / "pilot"
+SCALE_DATA = ROOT / "data" / "scale"
 AUDIO = DATA / "audio"
 ALL_EXAMPLES = DATA / "all_examples.jsonl"
 EXAMPLE_GROUPS = DATA / "example_groups.jsonl"
@@ -498,6 +500,7 @@ def validate_groups(records, groups):
 
 def cmd_build(pilot=False, audio=False):
     """Build and verify specs; synthesize audio and run ASR only when --audio is set."""
+    directory = DATA if pilot else SCALE_DATA
     episodes, groups = build_specs(pilot=pilot)
     records = [turn for episode in episodes for turn in episode["turns"]]
     validate_groups(records, groups)
@@ -515,7 +518,7 @@ def cmd_build(pilot=False, audio=False):
         from browser_probe import encode, load_model, MODEL, REV
 
         assert MODEL == ASR_MODEL and REV == ASR_REV
-        AUDIO.mkdir(parents=True, exist_ok=True)
+        (directory / AUDIO.name).mkdir(parents=True, exist_ok=True)
 
         # Synthesize once per (voice, transcript), store canonical PCM float32 WAV.
         audio_meta = {}
@@ -528,7 +531,7 @@ def cmd_build(pilot=False, audio=False):
                 if wave.ndim != 1 or not wave.size or not wave.any():
                     raise ValueError(f"Bad TTS output for {voice}: {transcript!r}")
                 audio_hash = hashlib.sha256(wave.astype("<f4").tobytes()).hexdigest()
-                out = AUDIO / f"{audio_hash}.wav"
+                out = directory / AUDIO.name / f"{audio_hash}.wav"
                 if not out.exists():
                     sf.write(out, wave, rate, subtype="FLOAT")
                 audio_meta[(voice, transcript)] = {
@@ -572,8 +575,8 @@ def cmd_build(pilot=False, audio=False):
             audit.append(entry)
             if not ok:
                 quarantine.append(entry)
-        write_jsonl(QUARANTINED_EXAMPLES, quarantine)
-        write_jsonl(AUDIT_SAMPLE, audit[:12] + [q for q in quarantine if q not in audit[:12]])
+        write_jsonl(directory / QUARANTINED_EXAMPLES.name, quarantine)
+        write_jsonl(directory / AUDIT_SAMPLE.name, audit[:12] + [q for q in quarantine if q not in audit[:12]])
         quarantine_rate = len(quarantine) / len(recordings)
         print(f"ASR sanity: {len(recordings) - len(quarantine)}/{len(recordings)} passed "
               f"(quarantine rate {quarantine_rate:.1%})", flush=True)
@@ -641,19 +644,19 @@ def cmd_build(pilot=False, audio=False):
         print("Skipped audio synthesis (--audio not set)", flush=True)
 
     validate_groups(records, groups)
-    write_jsonl(ALL_EXAMPLES, [{k: r.get(k) for k in FIELDS} | {"episode_key": r["episode_key"],
+    write_jsonl(directory / ALL_EXAMPLES.name, [{k: r.get(k) for k in FIELDS} | {"episode_key": r["episode_key"],
                                                 "fixture_key": r["fixture_key"]}
                            for r in records])
-    write_jsonl(EXAMPLE_GROUPS, groups)
+    write_jsonl(directory / EXAMPLE_GROUPS.name, groups)
     print("Prepared", len(records), "turns;", len(groups), "groups", flush=True)
 
-def cmd_verify():
+def cmd_verify(directory=DATA):
     """Verify every prepared turn against a freshly reset fixture in real Chrome."""
     from playwright.sync_api import sync_playwright
     from browser_controller import Browser, Fixture, install
 
-    prepared = read_jsonl(ALL_EXAMPLES)
-    groups = read_jsonl(EXAMPLE_GROUPS)
+    prepared = read_jsonl(directory / ALL_EXAMPLES.name)
+    groups = read_jsonl(directory / EXAMPLE_GROUPS.name)
     by_episode = {}
     for record in prepared:
         by_episode.setdefault(record["episode_key"], []).append(record)
@@ -695,7 +698,7 @@ def cmd_verify():
     records = [{k: r[k] for k in FIELDS} for r in prepared]
     assert all(r["verified"] for r in records)
     validate_groups(records, groups)
-    write_jsonl(MANIFEST_EXAMPLE_SET, records)
+    write_jsonl(directory / MANIFEST_EXAMPLE_SET.name, records)
 
     # Engineering smoke test (one trajectory per template) and Phase 4 overfit batch.
     traj_by_id = {}
@@ -716,10 +719,11 @@ def cmd_verify():
         {**record, "example_id": "overfit:" + record["example_id"], "subset": "overfit"}
         for traj_id in overfit_ids for record in traj_by_id[traj_id]
     ]
-    write_jsonl(SMOKE_EXAMPLE_SET, smoke)
-    write_jsonl(OVERFIT_EXAMPLE_SET, overfit)
-    report = audit_report(records, groups)
-    VERIFY_REPORT.write_text(json.dumps(report, indent=2) + "\n")
+    write_jsonl(directory / SMOKE_EXAMPLE_SET.name, smoke)
+    if directory == DATA:
+        write_jsonl(directory / OVERFIT_EXAMPLE_SET.name, overfit)
+    report = audit_report(records, groups, directory)
+    (directory / VERIFY_REPORT.name).write_text(json.dumps(report, indent=2) + "\n")
     print(json.dumps({
         "turns": len(records), "groups": len(groups),
         "smoke": len(smoke), "overfit": len(overfit),
@@ -727,7 +731,7 @@ def cmd_verify():
     }, indent=2))
 
 
-def audit_report(records, groups):
+def audit_report(records, groups, directory=DATA):
     """Uniqueness, split, coverage, budget and trivial-baseline audits."""
     splits = ("train", "val", "test")
     by_split = {}
@@ -775,7 +779,7 @@ def audit_report(records, groups):
 
     # Full order x ID coverage per template; phrasing and command-type coverage per split.
     coverage = {}
-    for template_id, (split, heading, names) in TEMPLATES.items():
+    for template_id, (split, heading, names) in (SCALE_TEMPLATES if directory == SCALE_DATA else TEMPLATES).items():
         rows = [r for r in by_split[split] if r["template_id"] == template_id and r["state"] == "list"]
         n = len(names)
         variants = set()
@@ -790,7 +794,7 @@ def audit_report(records, groups):
         assert {r["command_type"] for r in by_split[s]} == {"ordinal_click", "named_click", "goback"}
         assert len({r["template_id"] for r in by_split[s]}) >= (2 if s == "train" else 1)
 
-    quarantine = read_jsonl(QUARANTINED_EXAMPLES)
+    quarantine = read_jsonl(directory / QUARANTINED_EXAMPLES.name)
     total_recordings = len(quarantine) + len({(r["speaker_id"], r["transcript"]) for r in records})
     budget = {}
     for s in splits:
@@ -805,7 +809,7 @@ def audit_report(records, groups):
             "retained_recordings": total_recordings - len(quarantine),
             "quarantined": len(quarantine),
             "quarantine_rate": round(len(quarantine) / total_recordings, 4) if total_recordings else None,
-            "audit_sample": str(AUDIT_SAMPLE.relative_to(ROOT)),
+            "audit_sample": str((directory / AUDIT_SAMPLE.name).relative_to(ROOT)),
         },
         "turns": {s: len(by_split[s]) for s in splits},
         "command_types": {s: {c: sum(r["command_type"] == c for r in by_split[s])
@@ -830,15 +834,18 @@ def main():
                         help="Generate pilot data (default: False, generates at scale)")
     parser.add_argument("--audio", action="store_true", default=False,
                         help="Synthesize TTS audio (default: False, skip audio generation)")
+    parser.add_argument("--scale", action="store_true", help="Verify the scale dataset (verify only)")
     parser.add_argument("--source", type=Path, default=ALL_EXAMPLES,
                         help="JSONL file for browse (defaults to all_examples.jsonl)")
     args = parser.parse_args()
+    if args.scale and (args.step != "verify" or args.pilot):
+        parser.error("--scale is for verify only, without --pilot")
     if args.step == "browse":
         browse(args.source)
     elif args.step == "build":
         cmd_build(pilot=args.pilot, audio=args.audio)
     else:
-        cmd_verify()
+        cmd_verify(SCALE_DATA if args.scale else DATA)
 
 
 if __name__ == "__main__":

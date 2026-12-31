@@ -9,3 +9,6 @@ data/pilot/audio/
 __pycache__/
 data/*/all_examples.html
 data/*/manifest_example_set.html
+
+data/*/preprocessed/
+data/*/checkpoints/

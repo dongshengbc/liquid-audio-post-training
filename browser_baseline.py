@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 
 from browser_dataset import MANIFEST_EXAMPLE_SET, MAX_NEW_TOKENS, TOKEN_BUDGET, encode_pilot
+from browser_runtime import predict
 from browser_score import development
 from browser_probe import LFM2AudioProcessor, MODEL, REV, load_model, sf, torch
 from liquid_audio.processor import mel2emb_len
@@ -35,12 +36,12 @@ def load_data():
     return rows
 
 
-def load_components(requested_device):
+def load_components(requested_device, *, weights=None):
     torch.set_num_threads(4)
     log("Loading audio processor on CPU")
     proc = LFM2AudioProcessor.from_pretrained(MODEL, revision=REV, device="cpu").eval()
     log(f"Loading {MODEL} at revision {REV} on {requested_device}")
-    model = load_model(requested_device)
+    model = load_model(requested_device, weights=weights)
     device = next(model.parameters()).device
     if device.type != requested_device:
         raise RuntimeError(f"Requested {requested_device}, loaded model on {device}")
@@ -63,16 +64,6 @@ def prepare_inputs(proc, row, device):
     if positions != row["input_positions"] or positions + MAX_NEW_TOKENS > TOKEN_BUDGET:
         raise ValueError(f"Unexpected input length for {row['example_id']}")
     return {k: v.to(device) for k, v in chat.items()}
-
-
-def predict(model, proc, inputs):
-    ids = []
-    for token in model.generate_sequential(**inputs, max_new_tokens=MAX_NEW_TOKENS,
-                                           text_top_k=1):
-        if token.numel() != 1:
-            return "<audio output>"
-        ids.append(token.item())
-    return proc.text.decode(ids, skip_special_tokens=True)
 
 
 def run_inference(rows, proc, model, device, output):

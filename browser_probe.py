@@ -11,7 +11,7 @@ import soundfile as sf
 import torch
 from liquid_audio import LFM2AudioModel, LFM2AudioProcessor
 from accelerate import init_empty_weights
-from safetensors.torch import load_file
+from safetensors import safe_open
 from liquid_audio.model.lfm2_audio import (
     ConformerEncoderConfig, DepthformerConfig, LFM2AudioConfig, Lfm2Config, get_model_dir,
 )
@@ -50,7 +50,18 @@ def encode(proc, audio, page=None):
     return chat
 
 
-def load_model(device):
+def checkpoint_state(weights):
+    """Restore tied output weights stored once by safetensors.save_model."""
+    with safe_open(weights, framework="pt", device="cpu") as source:
+        state = {key: source.get_tensor(key) for key in source.keys()}
+        for alias, target in (source.metadata() or {}).items():
+            if alias.startswith("depth_embeddings.") and alias.endswith(".to_logits.weight"):
+                if target == alias.removesuffix("to_logits.weight") + "embedding.weight":
+                    state.setdefault(alias, state[target])
+    return state
+
+
+def load_model(device, *, weights=None):
     # Match the recipe configuration, but avoid allocating a second weight copy.
     root = get_model_dir(MODEL, revision=REV)
     cfg = json.loads((root / "config.json").read_text())
@@ -62,7 +73,9 @@ def load_model(device):
     )
     with init_empty_weights(include_buffers=False):
         model = LFM2AudioModel(config).bfloat16()
-    model.load_state_dict(load_file(root / "model.safetensors"), assign=True)
+    if weights is None:
+        weights = root / "model.safetensors"
+    model.load_state_dict(checkpoint_state(weights), strict=True, assign=True)
     # Empty initialization leaves this non-checkpointed positional cache on meta.
     encoder = model.conformer
     if encoder.pos_enc.pe.is_meta:

@@ -29,9 +29,84 @@ See the [five-phase plan](PLAN.md) and [project progress](PROGRESS.md) for the f
 | [dataset_viewer.html](dataset_viewer.html) | Lets you inspect snapshots, listen to recordings and review expected actions. |
 | [browser_baseline.py](browser_baseline.py) | Runs the base model on training and validation examples and saves predictions to JSONL. |
 | [browser_score.py](browser_score.py) | Scores saved predictions offline and compares them with simple rules. |
+| [browser_preprocess.py](browser_preprocess.py) | Converts verified snapshots, speech and reference actions to reusable Arrow datasets. |
+| [browser_train.py](browser_train.py) | Fine-tunes the model, saves checkpoints and checks exact actions after an overfit run. |
+| [browser_holdout.py](browser_holdout.py) | Compares the frozen pilot step-50 checkpoint with the base model on the final 144 test examples. Saves predictions and scores in `data/pilot/holdout/`. |
+| [browser_eval.py](browser_eval.py) | Evaluates saved local weights on cached development examples without training. |
+| [browser_runtime.py](browser_runtime.py) | Shares device selection, Modal setup and greedy decoding across scripts. |
+| [test_browser_training.py](test_browser_training.py) | Checks split selection, supervised tokens, training and checkpoint writes with small fixtures. |
 | [test_browser_score.py](test_browser_score.py) | Tests action syntax, target selection and paired-example scoring. Run `python3 -m unittest test_browser_score`. |
 
 For a new pilot, build and verify the [dataset](DATASET.md), run the baseline, then score its predictions. Only scripted reference actions go to the controller. Model predictions stay offline.
+
+### Browser fine-tuning
+
+Run from the repository root with the cookbook voice-assistant environment activated.
+The verified manifest and its WAVs must be present. Start with the six training
+examples in the overfit set. The default local device is MPS. Use `--device cpu`
+on both commands for CPU. Missing MPS support stops the run.
+
+```sh
+source ../cookbook/examples/voice-assistant/.venv/bin/activate
+python browser_preprocess.py --dataset pilot
+python browser_train.py --dataset pilot --split overfit
+```
+
+Preprocessing writes Arrow datasets under `data/pilot/preprocessed/{overfit,train,val}/`.
+Each row uses the baseline prompt, snapshot and speech. Only the assistant action
+and end token contribute to loss. The test split is excluded. Reuse the cache
+for subsequent runs. If inputs change, move the old cache aside before rebuilding.
+
+Training defaults to full fine-tuning with batch size 1 and learning rate 0.00005.
+This can exceed Mac memory. Add `--last-layers 2` to tune just the last two
+language blocks or use Modal for full training. The overfit run defaults to 50
+steps and prints expected and generated actions offline. Check for **6/6**
+before starting the pilot. This checks memorization only.
+
+```sh
+python browser_train.py --dataset pilot --split train --steps 200 --batch-size 1 --lr 5e-5 --save-every 50
+```
+
+The training split uses the existing validation set at every save. Runs write
+settings, step metrics and model weights under `data/pilot/checkpoints/<run>/`.
+Overfit runs also write `overfit.jsonl`. By default only the final weights are
+saved. Checkpoints omit optimizer state and each run starts from the base model.
+
+#### Evaluate a saved checkpoint
+
+Pass a step directory with its original parent `run.json` and matching local
+preprocessed cache. For example, after the 50-step overfit run, replace
+`<run>` with the run folder name.
+
+```sh
+python browser_eval.py --checkpoint data/pilot/checkpoints/<run>/step-50
+```
+
+The default is MPS and the overfit split for overfit runs, validation otherwise.
+Use `--device cpu` or select `--split train`, `--split val` or `--split overfit`.
+Each run writes a fresh timestamped JSONL file inside the step directory.
+Predictions are scored offline and flushed individually.
+
+#### Modal GPU
+
+With the Modal client installed and authenticated, run both stages remotely.
+The preprocessing command uploads only development rows and referenced WAVs.
+The scripts forward `HF_TOKEN` through a Modal secret if set in the environment.
+GPU time and storage may incur charges.
+
+```sh
+python browser_preprocess.py --dataset pilot --modal
+python browser_train.py --dataset pilot --split overfit --modal
+```
+
+The A100 worker mounts the persistent `browser-voice-data` volume at `/data`.
+Its cache and checkpoints live under `/data/pilot/`, separate from local files.
+Use `--modal` again for subsequent training runs.
+
+For scale data, `browser_dataset.py build --audio` writes to `data/scale/`.
+Use `uv run browser_dataset.py verify --scale` and then pass `--dataset scale`
+to both preprocessing and training. Scale uses train and validation only and
+defaults to 1,000 training steps. The overfit split is pilot-only.
 
 ## Milestone one — Home automation (complete)
 

@@ -1,0 +1,14 @@
+{
+  "model": "LiquidAI/LFM2.5-Audio-1.5B",
+  "revision": "95d7e5a0ca706151aa7b7989275a902007a04cbe",
+  "prompt": "Follow the spoken command. Reply only with click|$id=ID or goback. Replace ID with the product ID.",
+  "grammar": "pilot-2",
+  "format_version": 1,
+  "checkpoint": "checkpoints/train-20261231T164951350965Z/step-50",
+  "validation_correct": 26,
+  "weights_sha256": "c666ad0268d9664cf2b1cc70a088ae547d8bae897be710990318ec86d9dbcfd0",
+  "manifest_sha256": "4a4864c6941aaf4880202d55bd51a3366e9d36921b8ca0e60bb5a2bfe8fcd076",
+  "device": "mps",
+  "max_new_tokens": 16,
+  "text_top_k": 1
+}
