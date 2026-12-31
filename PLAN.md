@@ -53,3 +53,23 @@ Adapt the LiquidAI recipe to preserve page text and speech in training and compu
 Keep benchmark scoring offline. For a separate interactive trial, use disposable local pages and an allowlist of actions. Reject stale IDs, malformed outputs and unavailable targets. Refresh the page description after each action. Never run model-generated code.
 
 Compare both models on the same tasks. Define success by the final page state within a fixed turn budget. Report completion rate, turns per task and median and p95 time from end of speech to visible response on the same device. Record cold starts separately.
+
+### Live demo plan
+
+1. Start `python browser_demo.py` in the voice-assistant environment. Load
+   step 50 on MPS once, bind to loopback and open Chrome. Allow an explicit
+   CPU or original-model run for comparison.
+2. Show a disposable product page next to a voice panel. Keep product order,
+   IDs and the selected catalog independently adjustable. Show the exact
+   model snapshot, including the IDs, in the panel.
+3. Hold the microphone or Space to record. On release, send mono 16 kHz
+   samples and the current snapshot to the local Python server. Keep audio
+   in memory. Use the pilot prompt and greedy decoder without transcription.
+4. Validate the command against the captured page and highlight the proposed
+   target. Reject invalid commands and changed or unavailable targets.
+   Confirmation alone changes the simulated page. Rejection leaves it alone.
+   Keep real device controls and external navigation outside the demo.
+5. Record the action, target, decision, inference time and release-to-preview
+   latency in session history. Test an ordinal click, back, then a named click.
+   Repeat after rearranging IDs and products and on a new catalog. Use fake
+   audio and scripted predictions to test the UI separately from model quality.

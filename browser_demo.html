@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Voice Browser · Liquid Audio</title>
+<style>
+*{box-sizing:border-box}
+:root{font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#172d2a;background:#f3f5f3;--green:#006b54;--line:#dce3df}
+body{margin:0}header,main{max-width:1230px;margin:auto;padding:0 32px}
+header,.row,.controls,.brand{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.row{justify-content:space-between}header{padding-block:25px}
+.brand{font-size:19px;letter-spacing:-.6px;font-weight:680}.brand svg{background:#143d35;border-radius:11px;padding:7px;width:36px;height:36px}
+small,.muted{font-size:13px;color:#60736f}#status{font-size:13px;color:var(--green);font-weight:600}
+#status:before{content:"";display:inline-block;background:#16aa78;border-radius:50%;width:8px;height:8px;margin-right:8px}
+main{display:grid;gap:20px;grid-template-columns:minmax(0,1fr) 345px;padding-bottom:32px}
+section,aside{background:white;border:1px solid var(--line);border-radius:20px;padding:25px;box-shadow:0 3px 5px #16352504}
+h1,h2,p{margin:0}h1{font-size:32px;letter-spacing:-1px}h2{font-size:18px;letter-spacing:-.45px}
+button,select{font:inherit;font-size:13px;font-weight:570;color:inherit;background:white;border:1px solid #d7dfdc;border-radius:9px;padding:9px 13px;cursor:pointer}
+button:hover:enabled,select:hover:enabled{border-color:var(--green);background:#edf8f4}
+button:focus-visible,select:focus-visible{outline:3px solid #30ae96;outline-offset:3px}
+button:disabled,select:disabled{opacity:.45;cursor:default}
+.controls{gap:7px;margin-top:16px}
+#products{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:24px 0}
+.card{padding:0;border:1px solid var(--line);border-radius:15px;text-align:left;overflow:hidden;background:white}
+.card svg{width:100%;display:block;aspect-ratio:1/1.08}
+.caption{display:flex;justify-content:space-between;align-items:center;padding:15px 12px;gap:4px;font-size:16px}
+.id{font:12px ui-monospace,monospace;color:#445854;padding:3px 6px;background:#eff2ef;border-radius:5px}
+.selected{outline:3px solid #009b77;outline-offset:3px}
+#products.detail{display:flex;justify-content:center}#products.detail .card{width:235px}
+.hint{padding:15px 17px;background:#f4f7f6;border-radius:12px;color:#455c55;font-size:14px}
+.hint b,.label{display:block;font-weight:680;font-size:11px;letter-spacing:1.25px;text-transform:uppercase;margin-bottom:7px;color:#59706a}
+#mic{display:flex;align-items:center;justify-content:center;gap:12px;border-radius:14px;width:100%;padding:18px 6px;margin:22px 0 9px;touch-action:none;user-select:none;font-size:16px}
+.primary,.primary:hover:enabled{background:var(--green);border-color:var(--green);color:white}
+.primary:hover:enabled{background:#05503f}
+#mic.live{background:#bc4130;border-color:#bc4130}
+#message{min-height:41px;font-size:13px;text-align:center;color:#48625c}
+pre,code{font:13px/1.65 ui-monospace,SFMono-Regular,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+pre{border-radius:11px;background:#173631;color:#e2fff4;padding:13px 16px;margin:0 0 18px;min-height:108px}
+#raw{display:block;font-size:15px;color:#006750;min-height:26px}
+#decision button{flex:1}#timing{display:block;margin-top:9px}#history{grid-column:1/-1}
+#empty{padding:21px 0 0;color:#71817e;font-size:14px}
+.entry{display:grid;grid-template-columns:36px 1.3fr 1fr 1.1fr 85px;gap:10px;padding:14px 0;border-top:1px solid var(--line);align-items:center;font-size:13px}
+#entries{max-height:265px;overflow:auto;margin-top:14px}
+[hidden]{display:none!important}
+@media(max-width:980px){main{grid-template-columns:1fr 300px;gap:12px}main,header{padding-inline:15px}section,aside{padding:16px}.caption{flex-wrap:wrap;font-size:14px}}
+@media(max-width:780px){main{grid-template-columns:1fr}#products{gap:7px;margin:14px 0}.caption{padding:7px;font-size:12px}.entry{grid-template-columns:25px 1fr 1fr}.entry small{grid-column:2}h1{font-size:25px}#mic{margin-top:12px}}
+</style>
+<header>
+<div class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="#86efc8" stroke-width="2.5" stroke-linecap="round"><path d="M2 10v4m5-9v14M12 2v20m5-16v12m5-9v6"/></svg>Liquid Audio <span class="muted">/ &nbsp; Voice Browser</span></div>
+<span id="status">Connecting…</span>
+</header>
+<main>
+<section>
+<div class="row"><h1 id="heading">Store</h1><select id="catalog" aria-label="Product catalog"></select></div>
+<div class="controls"><button id="shuffle">⇄ &nbsp; Shuffle products</button><button id="ids">Reassign IDs</button><button hidden id="back">← Back to products</button></div>
+<div id="products"></div>
+<div class="hint"><b>Try saying</b><span id="suggestion"></span></div>
+</section>
+<aside>
+<div class="row"><h2>Voice assistant</h2><small>On device</small></div>
+<button class="primary" id="mic" disabled><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4m-3 0h6"/></svg><span id="micText">Enable microphone</span></button>
+<p id="message" aria-live="polite">Audio stays on this Mac.</p>
+<span class="label">Page snapshot</span><pre id="snapshot"></pre>
+<span class="label">Predicted action</span><code id="raw">—</code>
+<small id="timing">Waiting for a command</small>
+<div id="decision" class="controls" hidden><button id="reject">Reject</button><button class="primary" id="confirm">Confirm</button></div>
+</aside>
+<section id="history"><div class="row"><h2>Session history</h2><button id="clear">Clear</button></div>
+<p id="empty">Predictions and your decisions will appear here.</p>
+<div id="entries"></div></section>
+</main>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const mic = $("mic"), grid = $("products"), catalog = $("catalog");
+const backgrounds = ["#e1ede5","#f4eadd","#e3ebf3"];
+const art = {
+ Bottle:'<rect x="82" y="22" width="36" height="26" rx="6" fill="#243d36"/><path d="M82 46h36q0 12 10 19q7 6 7 18v79q0 13-13 13H78q-13 0-13-13V83q0-12 7-18q10-7 10-19" fill="#438878"/><path d="M78 80v77" stroke="#b4e4c4" stroke-width="7" stroke-linecap="round" opacity=".6"/><path d="M65 102h70v33H65z" fill="#f8f3de"/><path d="M100 110q-16 19 0 19t0-19" fill="#39776b"/>',
+ Keyboard:'<g transform="rotate(-13 100 100)"><rect x="14" y="67" width="172" height="80" rx="9" fill="#857764"/><rect x="14" y="61" width="172" height="80" rx="9" fill="#c3b7a4"/>'+Array.from({length:40},(_,i)=>'<rect x="'+(21+i%10*16)+'" y="'+(68+Math.floor(i/10)*17)+'" width="13" height="14" rx="3" fill="'+(i===0||i===29?'#ea7b44':i%10===9?'#64746a':'#fff9eb')+'"/>').join("")+'<rect x="53" y="119" width="93" height="14" rx="3" fill="#fff9eb"/></g>',
+ Monitor:'<path d="M90 135h20l4 27h-28z" fill="#909da8"/><rect x="68" y="161" width="64" height="5" rx="2" fill="#627687"/><rect x="16" y="40" width="168" height="104" rx="8" fill="#24394a"/><path fill="#97d0e6" d="M23 47h154v89H23z"/><circle cx="136" cy="77" r="19" fill="#fff0b1"/><path d="M23 106L65 73l65 63H23" fill="#5495a7"/><path d="M23 136q70-68 154-30v30" fill="#276073"/>'
+};
+function artwork(name,i){
+ const div=document.createElement("div");
+ const emoji={Tablet:"📱",Camera:"📷",Speaker:"🔊",Lamp:"💡",Book:"📘",Clock:"🕘"};
+ div.innerHTML='<svg aria-hidden="true" viewBox="0 0 200 200" style="background:'+backgrounds[i]+'"><ellipse cx="100" cy="175" rx="61" ry="6" fill="#1b3836" opacity=".1"/>'+(art[name]||'<text x="100" y="135" text-anchor="middle" font-size="92">'+emoji[name]+'</text>')+'</svg>';
+ return div.firstChild;
+}
+let config,items,detail=null,revision=0,pending=null,mode="idle",enabled=false,held=false,recorder,timer,seq=0;
+function state(){
+ return {catalog:catalog.value,items,detail};
+}
+function describe(){
+ return detail===null ? [catalog.value,...items.map(([id,n])=>"["+id+"] button "+n)].join("\n") : items.find(([id])=>id===detail)[1]+" details";
+}
+function controls(){
+ const busy=mode!=="idle";
+ for(const b of [catalog,$("shuffle"),$("ids"),$("back"),...grid.querySelectorAll("button")]) b.disabled=busy;
+ mic.disabled=!config||!!pending||["decoding","permission"].includes(mode);
+ mic.classList.toggle("live",mode==="recording");
+ $("micText").textContent=({recording:"Release to send",waiting:"Starting…",decoding:"Thinking…",permission:"Allow microphone"})[mode]||(enabled?"Hold to speak":"Enable microphone");
+}
+function render(){
+ revision++;
+ grid.replaceChildren();
+ grid.classList.toggle("detail",detail!==null);
+ $("back").hidden=detail===null;
+ $("back").classList.remove("selected");
+ $("shuffle").hidden=$("ids").hidden=detail!==null;
+ $("heading").textContent=describe().split("\n")[0];
+ $("snapshot").textContent=describe();
+ items.forEach(([id,name],i)=>{
+   if(detail!==null && detail!==id)return;
+   const card=document.createElement(detail===null?"button":"div");
+   card.className="card";card.dataset.id=id;card.dataset.name=name;
+   card.append(artwork(name,i));
+   const caption=document.createElement("div");caption.className="caption";caption.textContent=name;
+   const tag=document.createElement("span");tag.className="id";tag.textContent="#"+id;
+   caption.append(tag);card.append(caption);grid.append(card);
+   if(detail===null)card.onclick=()=>{detail=id;render()};
+ });
+ $("suggestion").textContent=detail===null?'“Click the second product.”   ·   “Click '+items[0][1]+'.”':'“Go back.”';
+ controls();
+}
+function changeCatalog(){
+ items=config.catalogs[catalog.value].map((name,i)=>[[2,3,1][i],name]);
+ detail=null;render();
+}
+catalog.onchange=changeCatalog;
+$("back").onclick=()=>{detail=null;render()};
+function shuffle(a){
+ const b=a.slice();
+ do{for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]]}}
+ while(b.every((v,i)=>v===a[i]));
+ return b;
+}
+$("shuffle").onclick=()=>{items=shuffle(items);render()};
+$("ids").onclick=()=>{const ids=shuffle(items.map(x=>x[0]));items.forEach((x,i)=>x[0]=ids[i]);render()};
+function message(s){$("message").textContent=s}
+function log(r,result){
+ $("empty").hidden=true;
+ const line=document.createElement("div");line.className="entry";
+ [++seq,r.raw||"∅",r.target?.label||"Unavailable",r.ms+" ms model · "+r.total+" ms total",result].forEach((v,i)=>{
+   const cell=document.createElement(i===1?"code":i===3?"small":"span");
+   cell.textContent=v;line.append(cell);
+ });
+ $("entries").prepend(line);
+}
+$("clear").onclick=()=>{$("entries").replaceChildren();seq=0;$("empty").hidden=false};
+function available(r){
+ if($("heading").textContent!==describe().split("\n")[0])return null;
+ if(detail===null){
+   const cards=Array.from(grid.querySelectorAll("button"));
+   if(cards.length!==items.length||cards.some((card,i)=>Number(card.dataset.id)!==items[i][0]||
+     card.querySelector(".caption")?.firstChild?.textContent!==items[i][1]||card.disabled||
+     !card.getClientRects().length||getComputedStyle(card).visibility!=="visible"))return null;
+ }
+ if(r.version!==revision||r.snapshot!==describe()||!r.target)return null;
+ const id=r.target.id;
+ const matches=id===null?[ $("back") ]:Array.from(grid.querySelectorAll('button')).filter(b=>Number(b.dataset.id)===id);
+ const b=matches[0];
+ if(matches.length!==1||!b.getClientRects().length||b.disabled||getComputedStyle(b).visibility!=="visible")return null;
+ if(id===null ? detail===null : detail!==null||b.dataset.name!==r.target.label)return null;
+ return b;
+}
+function decide(accept){
+ if(!pending)return;
+ const r=pending,valid=available(r);
+ pending=null;mode="idle";$("decision").hidden=true;
+ document.querySelectorAll(".selected").forEach(b=>b.classList.remove("selected"));
+ if(!accept||!valid){
+   log(r,accept?"Stale":"Rejected");message(accept?"Page changed. Try again.":"Rejected. Try another command.");controls();return;
+ }
+ log(r,"Confirmed");detail=r.target.id;render();message("Confirmed. Hold Space to speak again.");
+}
+$("confirm").onclick=()=>decide(true);
+$("reject").onclick=()=>decide(false);
+async function send(blob,version,page,ended){
+ try{
+   const audio=await new OfflineAudioContext(1,1,config.rate).decodeAudioData(await blob.arrayBuffer());
+   const samples=new Float32Array(Math.min(audio.length,config.rate*config.limit));
+   for(let c=0;c<audio.numberOfChannels;c++){
+     const channel=audio.getChannelData(c);
+     for(let i=0;i<samples.length;i++)samples[i]+=channel[i]/audio.numberOfChannels;
+   }
+   const response=await fetch("/predict",{method:"POST",headers:{"Content-Type":"application/json"},
+       body:JSON.stringify({state:page,samples:Array.from(samples)})});
+   const r=await response.json();
+   if(!response.ok)throw new Error(r.error);
+   mode="idle";controls();
+   r.version=version;r.total=Math.round(performance.now()-ended);
+   $("raw").textContent=r.raw||"∅";
+   $("timing").textContent=r.ms+" ms model · "+r.total+" ms release to preview";
+   const button=available(r);
+   if(!button){log(r,"Invalid");message("No valid action for this page. Try again.");return}
+   button.classList.add("selected");pending=r;$("decision").hidden=false;
+   message("Confirm "+r.target.label+"?");controls();
+ }catch(e){fail(e)}
+}
+function fail(e){
+ mode="idle";held=false;enabled=e.name==="NotAllowedError"?false:enabled;controls();
+ message(e.name==="NotAllowedError"?"Allow microphone access in your browser, then retry.":e.message);
+}
+function stopStream(stream){stream.getTracks().forEach(track=>track.stop())}
+async function acquire(){
+ if(!navigator.mediaDevices)throw new Error("Open the local demo in Chrome to enable recording.");
+ return navigator.mediaDevices.getUserMedia({audio:{channelCount:1}});
+}
+mic.onclick=async()=>{
+ if(enabled||mode!=="idle")return;
+ mode="permission";controls();
+ try{const s=await acquire();stopStream(s);enabled=true;mode="idle";controls();message("Hold the button or Space while speaking.")}
+ catch(e){fail(e)}
+};
+async function start(){
+ if(mode!=="idle"||!enabled||pending)return;
+ held=true;mode="waiting";controls();
+ const version=revision,page=structuredClone(state());
+ let stream;
+ try{
+   stream=await acquire();
+   if(!held){stopStream(stream);mode="idle";controls();message("Hold until the button turns red.");return}
+   const chunks=[];
+   recorder=new MediaRecorder(stream);
+   const current=recorder;
+   current.ondataavailable=e=>chunks.push(e.data);
+   current.onstop=()=>{stopStream(stream);send(new Blob(chunks,{type:current.mimeType}),version,page,current.ended)};
+   current.start();mode="recording";controls();message("Listening… up to "+config.limit+" seconds.");
+   timer=setTimeout(stop,config.limit*1000);
+ }catch(e){if(stream)stopStream(stream);fail(e)}
+}
+function stop(){
+ held=false;
+ if(mode!=="recording")return;
+ clearTimeout(timer);recorder.ended=performance.now();mode="decoding";controls();message("Checking this page and your command…");recorder.stop();
+}
+mic.onpointerdown=e=>{
+ if(!enabled||e.button!==0||mode!=="idle")return;
+ e.preventDefault();mic.setPointerCapture(e.pointerId);start();
+};
+window.addEventListener("pointerup",stop);
+window.addEventListener("pointercancel",stop);
+window.addEventListener("blur",stop);
+window.addEventListener("keydown",e=>{
+ if(e.code!=="Space"||e.target.tagName==="SELECT"||!enabled||pending)return;
+ e.preventDefault();if(!e.repeat)start();
+});
+window.addEventListener("keyup",e=>{if(e.code==="Space")stop()});
+fetch("/config").then(r=>r.json()).then(c=>{
+ config=c;
+ for(const name of Object.keys(c.catalogs))catalog.add(new Option(name,name));
+ $("status").textContent=c.model+" · "+c.device+" ready";
+ $("status").title="Startup "+c.startup+" seconds";
+ changeCatalog();
+}).catch(fail);
+</script>
+</html>

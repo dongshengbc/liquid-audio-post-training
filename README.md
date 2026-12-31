@@ -18,10 +18,43 @@ Compare the original model and a browser-trained version on the same recordings 
 
 See the [five-phase plan](PLAN.md) and [project progress](PROGRESS.md) for the first experiment.
 
+### Live voice demo
+
+From the repository root, use the voice-assistant environment with the cached
+base processor and downloaded step-50 checkpoint.
+
+```sh
+source ../cookbook/examples/voice-assistant/.venv/bin/activate
+python browser_demo.py
+```
+
+Chrome opens a disposable product page at `http://127.0.0.1:8765/` once
+the model is ready. If the checkpoint is missing, run
+`python scratch/download_step50.py` with your authenticated Modal client first.
+
+1. Select **Enable microphone** and allow access in Chrome and macOS.
+2. Hold **Space** or the microphone button. When it turns red, say
+   “Click the second product.” Release to preview the action.
+3. Check the highlighted product. **Confirm** opens the local detail view.
+   **Reject** leaves the page unchanged. Try “Go back” from the detail view.
+4. Shuffle products, reassign IDs, or switch catalogs and repeat. The snapshot
+   shows what the model sees. The microphone stops automatically after eight
+   seconds. Close the tab and press Ctrl+C in the terminal when finished.
+
+The server binds only to loopback and keeps recordings in memory. Session
+history lives in the tab. Model time includes input encoding and generation.
+Release-to-preview time also includes finalizing and transferring audio, measured
+before painting the highlight. Hover over the device status to see cold start time.
+
+Use `--base` for the original model, `--device cpu` for CPU, `--port 8766`
+to use another port or `--no-open` to open the printed address yourself.
+
 ### Browser file guide
 
 | File | Purpose |
 | --- | --- |
+| [browser_demo.py](browser_demo.py) and [browser_demo.html](browser_demo.html) | Serve the local voice interface and preview validated actions for manual confirmation. |
+| [test_browser_demo.py](test_browser_demo.py) | Checks the demo in Chrome with generated audio and scripted predictions. |
 | [browser_probe.py](browser_probe.py) | Checks whether the base model receives both speech and page text. This standalone experiment uses the original `click(2)` prompt. It also provides the shared model loader. |
 | [browser_controller.py](browser_controller.py) | Uses Playwright to capture a local page, validate scripted actions and replay them in Chrome. Run `uv run browser_controller.py --demo` to watch the demo. |
 | [browser_actions.py](browser_actions.py) | Formats and parses pilot actions such as `click\|$id=2` and `goback`. |

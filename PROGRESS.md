@@ -356,3 +356,22 @@ shows 143/144 exact actions, 0 invalid and 36/36 correct offline trajectories.
 On ex0339, Keyboard (3) was requested and Monitor (1) predicted.
 No actions executed. Recordings remain local and ignored by Git.
 Next, try fresh takes across more speakers and layouts to assess robustness.
+
+### Phase 5 local demo implemented
+
+The [live demo plan](PLAN.md#live-demo-plan) and [launch guide](README.md#live-voice-demo)
+describe the loopback server, step-50 MPS default, microphone controls,
+preview, confirmation, history and timing. No real device actions are exposed.
+Audio remains in memory. No new model training or inference was run.
+
+Two demo tests passed. Headless Chrome stalled at its fake microphone
+permission prompt on the first attempt. With two generated Web Audio tones
+and scripted outputs, both Space and pointer recordings reached the local
+server. The test confirmed Keyboard, rejected back, checked a hidden target,
+and switched catalogs on a narrow viewport. Real microphone permissions,
+model predictions and measured live latency remain unverified. Next, try
+the three-command sequence with a real microphone.
+
+The user confirmed the live demo worked successfully. No timing or task
+counts were reported. Next, measure completion rate and response latency
+on the same tasks with the base and fine-tuned models.
