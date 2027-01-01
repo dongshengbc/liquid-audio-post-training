@@ -69,6 +69,6 @@ The demo handles clicks and going back on a controlled product page. Here’s wh
 
 1. **Support more browser actions.** I want to add scrolling, typing into search boxes, and selecting options from menus.
 2. **Test on more realistic pages.** I’ll build a store with search results, filters, and products that share similar names. Can I find a wireless keyboard under $50 and open its details by voice without correcting the model?
-3. **Reduce the wait for the first command.** I’ll test whether warming up the model at startup helps and measure how long the next command takes after a minute of silence.
+3. **Understand more natural phrasing.** I’ll test whether “Show me the second one” and “Can I take a look at the second item?” work as well as “Click the second product.”
 
 [Project code and reproduction instructions](https://github.com/dongshengbc/liquid-audio-post-training)
