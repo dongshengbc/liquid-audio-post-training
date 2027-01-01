@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080" role="img" aria-label="User speech and page context merge into a single input to one on-device multimodal model. The browser controller receives actions and returns page context. It executes confirmed actions in the browser and reads the resulting page state.">
+  <defs>
+    <style>
+      text { font: 36px "Helvetica Neue", Arial, sans-serif; fill: #202020 }
+      .label { font-size: 32px; text-anchor: middle }
+      .icon { fill: none; stroke: #202020; stroke-width: 4.5; stroke-linejoin: round; stroke-linecap: round }
+      .card { fill: white; stroke-width: 4 }
+      .shadow { fill: #202020; opacity: .09 }
+      .flow { fill: none; stroke: #202020; stroke-width: 4; marker-end: url(#arrow) }
+    </style>
+    <marker id="arrow" markerWidth="6" markerHeight="6" refX="6" refY="3" orient="auto">
+      <path d="M0 0L6 3 0 6Z" fill="#202020"/>
+    </marker>
+  </defs>
+  <rect width="1920" height="1080" fill="white"/>
+  <g id="device">
+    <rect x="388" y="52" width="1460" height="976" rx="24" fill="#edf4ff" stroke="#7ba5e4" stroke-width="3"/>
+    <g class="icon" transform="translate(456 115)">
+      <rect x="-23" y="-18" width="46" height="31" rx="4"/>
+      <path d="M-30 21H30"/>
+    </g>
+    <text x="507" y="128">On device</text>
+  </g>
+  <g id="user" transform="translate(40 185) scale(.9)">
+    <rect class="shadow" x="10" y="12" width="300" height="176" rx="22"/>
+    <rect class="card" width="300" height="176" rx="22" stroke="#7ba5e4"/>
+    <g class="icon" transform="translate(80 88)">
+      <circle cy="-17" r="17"/>
+      <path d="M-32 33V23Q-32 10 -17 10H17Q32 10 32 23V33"/>
+    </g>
+    <text x="144" y="102" style="font-size:42px">User</text>
+  </g>
+  <g id="model" transform="translate(922 162)">
+    <rect class="shadow" x="10" y="12" width="856" height="204" rx="22"/>
+    <rect width="856" height="204" rx="22" fill="#f7f3ff" stroke="#a084dd" stroke-width="4"/>
+    <g class="icon" transform="translate(115 102)">
+      <rect x="-39" y="-39" width="78" height="78" rx="9"/>
+      <path d="M-20 -51v12M0 -51v12M20 -51v12M-20 51V39M0 51V39M20 51V39M-51 -20h12M-51 0h12M-51 20h12M51 -20H39M51 0H39M51 20H39"/>
+      <path d="M-21 -6V6M-10 -14V14M0 -22V22M10 -8V8M21 -13V13"/>
+    </g>
+    <text x="216" y="91" style="font-size:48px;font-weight:500">LFM2.5-Audio-1.5B</text>
+    <text x="216" y="149">Local Multimodal Model</text>
+  </g>
+  <g id="controller" transform="translate(922 526)">
+    <rect class="shadow" x="10" y="12" width="856" height="136" rx="22"/>
+    <rect class="card" width="856" height="136" rx="22" stroke="#e6aa46"/>
+    <g class="icon" transform="translate(115 68)">
+      <rect x="-11" y="-32" width="22" height="20" rx="3"/>
+      <path d="M0 -12V0H-25V12M0 0H25V12"/>
+      <rect x="-36" y="12" width="22" height="20" rx="3"/>
+      <rect x="14" y="12" width="22" height="20" rx="3"/>
+    </g>
+    <text x="216" y="83" style="font-size:44px">Browser Controller</text>
+  </g>
+  <g id="browser" transform="translate(922 822)">
+    <rect class="shadow" x="10" y="12" width="856" height="136" rx="22"/>
+    <rect class="card" width="856" height="136" rx="22" stroke="#64c397"/>
+    <g class="icon" transform="translate(115 68)">
+      <rect x="-36" y="-29" width="72" height="58" rx="6"/>
+      <path d="M-36 -10H36M-25 -19h1m10 0h1M-21 4H21M-21 16H3"/>
+    </g>
+    <text x="216" y="83" style="font-size:44px">Web Browser</text>
+  </g>
+  <g id="connections" class="flow">
+    <path id="speech" d="M310 264H486"/>
+    <path id="context" d="M922 594H555Q526 594 526 565V304"/>
+    <path id="combined-input" d="M564 264H920" style="stroke-width:5"/>
+    <path d="M1560 366V524"/>
+    <path d="M1140 822V664"/>
+    <path d="M1560 662V820"/>
+  </g>
+  <g id="merge" transform="translate(526 264)">
+    <circle r="37" fill="#fff" stroke="#7955bc" stroke-width="4"/>
+    <path d="M-16 0H16M0 -16V16" stroke="#7955bc" stroke-width="5" stroke-linecap="round"/>
+  </g>
+  <g id="labels">
+    <rect x="324" y="194" width="150" height="48" fill="white" rx="8"/>
+    <text class="label" x="399" y="229">Speech</text>
+    <text class="label" x="743" y="229" style="font-size:28px;font-weight:600;fill:#603e9e">Speech + page context</text>
+    <text class="label" x="728" y="564">Page context</text>
+    <g fill="#edf4ff">
+      <rect x="1473" y="423" width="174" height="50"/>
+      <rect x="1029" y="719" width="222" height="50"/>
+      <rect x="1466" y="719" width="188" height="50"/>
+    </g>
+    <text class="label" x="1560" y="459">Action</text>
+    <text class="label" x="1140" y="755">Page state</text>
+    <text class="label" x="1560" y="755">Execute</text>
+  </g>
+</svg>
