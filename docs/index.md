@@ -55,7 +55,7 @@ I scored the predicted action and target offline. The original model’s score m
 
 The one miss was a request for Keyboard. The model chose Monitor. That’s a good example of why I kept the confirmation step.
 
-These were 144 test cases built from **seven recordings per voice**. The result tells me the model could use different page descriptions with those clips. I still need to test more speakers, fresh phrasing, and unfamiliar sites.
+These were 144 test cases built from **seven recordings per voice**. The result tells me the model could use different page descriptions with those clips.
 
 ## Getting the demo to feel responsive
 
@@ -63,6 +63,12 @@ On my 8 GB M2 Mac, the first version often took several seconds to highlight a b
 
 In a short Chrome replay, median time from releasing the talk button to seeing a preview dropped from **3.64 seconds to 0.61 seconds**. That covers eight requests after the first one. The first preview still took 5.7 seconds with the new setup. I changed both the runtime and the precision, so I can’t attribute the speedup to quantization alone.
 
-The demo handles clicks and going back on a controlled product page. My next test is to let other people try it without telling them which words to use.
+## Next steps
+
+The demo handles clicks and going back on a controlled product page. Here’s what I want to try next.
+
+1. **Support more browser actions.** I want to add scrolling, typing into search boxes, and selecting options from menus.
+2. **Test on more realistic pages.** I’ll build a store with search results, filters, and products that share similar names. Can I find a wireless keyboard under $50 and open its details by voice without correcting the model?
+3. **Reduce the wait for the first command.** I’ll test whether warming up the model at startup helps and measure how long the next command takes after a minute of silence.
 
 [Project code and reproduction instructions](https://github.com/dongshengbc/liquid-audio-post-training)
