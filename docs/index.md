@@ -67,8 +67,7 @@ In a short Chrome replay, median time from releasing the talk button to seeing a
 
 The demo handles clicks and going back on a controlled product page. Here’s what I want to try next.
 
-1. **Support more browser actions.** I want to add scrolling, typing into search boxes, and selecting options from menus.
-2. **Test on more realistic pages.** I’ll build a store with search results, filters, and products that share similar names. Can I find a wireless keyboard under $50 and open its details by voice without correcting the model?
-3. **Understand more natural phrasing.** I’ll test whether “Show me the second one” and “Can I take a look at the second item?” work as well as “Click the second product.”
+1. **Train on more browser actions and more realistic pages.** I’ll train the model to type in search boxes, select filters, and scroll through results on shopping pages with similarly named products.
+2. **Understand more natural phrasing.** I’ll test whether “Show me the second one” and “Can I take a look at the second item?” work as well as “Click the second product.”
 
 [Project code and reproduction instructions](https://github.com/dongshengbc/liquid-audio-post-training)
