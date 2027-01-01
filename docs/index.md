@@ -1,8 +1,8 @@
 # Teaching LFM2.5-Audio to control a browser by voice
 
-“Click the second product.”
+I started this project to learn how multimodal models work and to get hands-on experience fine-tuning one. I wanted to go through the whole process myself, from preparing training examples to testing the model with my own voice.
 
-I can say that twice and expect two different results if I shuffle the products in between. Could one small model listen to my voice, read the current page, and pick the right button?
+I chose a browser task because it gave me a simple way to test whether the model was using both speech and text. I could play the same recording of “Click the second product” twice and change which product was second. Would the model pick the right button both times?
 
 I reused most of [LiquidAI’s voice assistant recipe](https://github.com/Liquid4All/cookbook/tree/main/examples/voice-assistant). Their example already turns speech into Home Assistant function calls and runs locally. I adapted it to a small browser demo. The main change was giving the model a description of the page along with the audio.
 
