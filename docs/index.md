@@ -4,7 +4,7 @@
 
 I can say that twice and expect two different results if I shuffle the products in between. Could one small model listen to my voice, read the current page, and pick the right button?
 
-I reused most of [LiquidAI’s voice assistant recipe](https://github.com/Liquid4All/cookbook/tree/347ed1444ca5f02cf3ed7f0997eeb71cdf7bce3c/examples/voice-assistant). Their example already turns speech into Home Assistant function calls and runs locally. I adapted it to a small browser demo. The main change was giving the model a description of the page along with the audio.
+I reused most of [LiquidAI’s voice assistant recipe](https://github.com/Liquid4All/cookbook/tree/main/examples/voice-assistant). Their example already turns speech into Home Assistant function calls and runs locally. I adapted it to a small browser demo. The main change was giving the model a description of the page along with the audio.
 
 <iframe src="https://www.loom.com/embed/2600b57e4e454377b025f8874593022b" title="Demo of voice-controlled browsing with LFM2.5-Audio" style="display:block;width:100%;height:auto;aspect-ratio:4/3;border:0" allow="fullscreen; picture-in-picture" allowfullscreen></iframe>
 
